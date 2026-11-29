@@ -1318,6 +1318,7 @@ pre.chroma[style] {
 
 .commit-parent {
   display: grid;
+  align-self: end;
   grid-column: span 2;
   grid-template-columns: subgrid;
   column-gap: 0.3em;
@@ -1328,10 +1329,14 @@ pre.chroma[style] {
 }
 
 .commit-msg {
-  align-items: baseline;
   padding: 0.45rem 0.75rem 0.7rem;
   font-size: var(--text-sm);
   line-height: 1.45;
+}
+
+.commit-changes {
+  float: right;
+  margin: 0.33rem 0 0 0.65rem;
 }
 
 .commit-title {
@@ -1348,6 +1353,10 @@ pre.chroma[style] {
 
 .commit-body {
   margin-top: 0.35rem;
+}
+
+.long-word {
+  word-break: break-all;
 }
 
 .summary-meta-box {
@@ -1566,14 +1575,6 @@ pre.chroma[style] {
 
   .branch-row .branch-sha::after {
     content: none;
-  }
-
-  .commit-meta {
-    grid-template-columns: max-content 1fr;
-  }
-
-  .commit-parent {
-    display: contents;
   }
 }
 

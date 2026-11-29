@@ -53,6 +53,8 @@ const REF_CHIPS: usize = 2;
 
 const MAX_LINKS: usize = 40;
 
+const LONG_WORD: usize = 50;
+
 const BASE64_CHARS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
 const ICONS: [(&str, &str); 25] = [
@@ -1069,6 +1071,22 @@ pub fn diff_stat(diff: &CommitDiff) -> String {
     )
 }
 
+fn break_long_words(text: &str) -> String {
+    text.split_inclusive(char::is_whitespace)
+        .map(|piece| {
+            let word = piece.trim_end();
+            if word.chars().count() <= LONG_WORD {
+                return escape_str(piece);
+            }
+            format!(
+                "<span class=\"long-word\">{}</span>{}",
+                escape_str(word),
+                &piece[word.len()..]
+            )
+        })
+        .collect()
+}
+
 pub fn gen_commit(
     repo: &RepoInfo,
     git_ref: &RefInfo,
@@ -1112,19 +1130,17 @@ pub fn gen_commit(
     } else {
         format!(
             "<div class=\"white-space-bs commit-body\">{}</div>\n",
-            escape_str(rest)
+            break_long_words(rest)
         )
     };
 
     let mut body = format!(
         "\
 <div class=\"box commit-head\">\n\
-<div class=\"flex gap commit-msg\">\n\
-<div class=\"flex-1\">\n\
+<div class=\"commit-msg\">\n\
+<div class=\"commit-changes\">{}</div>\n\
 <div class=\"commit-title\"><span class=\"commit-id\">{}{short}</span>{}</div>\n\
 {message_body}\
-</div>\n\
-<div>{}</div>\n\
 </div>\n\
 <div class=\"commit-meta\">\n\
 <div>author</div>\n\
@@ -1135,9 +1151,9 @@ pub fn gen_commit(
 </div>\n\
 </div>\n\
 ",
-        icon("git-commit"),
-        escape_str(&commit.summary),
         diff_stat(diff),
+        icon("git-commit"),
+        break_long_words(&commit.summary),
         escape_str(&commit.author_name),
         escape_str(&commit.author_email),
         format_zoned(&commit.author_date, format),
