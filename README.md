@@ -13,7 +13,7 @@ This installs `wit` to `${PREFIX}/bin`, its man page to `${PREFIX}/man/man1`, an
 
 At runtime wit needs libgit2 and git (for `git archive`).
 
-Create dependencies:
+Crate dependencies:
 
 - git2
 - chrono
@@ -58,7 +58,8 @@ Copy `contrib/post-receive` into each bare repo's `hooks/` dir, keep it executab
 Put a tag's files in the bare repo's `releases/<tag>/` folder (in a working copy, `.git/releases/<tag>/`), next to `description`; git ignores it. Upload them over SSH, then push the tag, so the hook builds the release:
 
 ```sh
-scp foo-linux-x86_64 user@server:<repo>/foo-linux-aarch64
+ssh user@server mkdir -p <repo>/releases/v1.2
+scp foo-linux-x86_64 foo-linux-aarch64 user@server:<repo>/releases/v1.2/
 git push origin v1.2
 ```
 
