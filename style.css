@@ -1655,10 +1655,6 @@ pre.chroma[style] .cl {
   .action-code .view-switch + .file-head {
     view-timeline-inset: 0px;
   }
-
-  .ref-bar-commits {
-    margin-left: 0;
-  }
 }
 
 .joined.p-0 > :first-child {
