@@ -70,7 +70,7 @@ pub fn write_markdown(
                     *dest_url = url.into();
                 }
             }
-            Event::Html(html) | Event::InlineHtml(html) => {
+            Event::InlineHtml(html) => {
                 *html = rewrite_html(html, repo, git_ref, base, repo_root).into();
             }
             _ => {}
@@ -79,15 +79,17 @@ pub fn write_markdown(
     });
     let mut events: Vec<Event> = Vec::new();
     let mut html: Option<String> = None;
+    let html_block =
+        |block: String| Event::Html(rewrite_html(&block, repo, git_ref, base, repo_root).into());
     for event in parsed {
         if let Event::Html(line) = &event {
             html.get_or_insert_default().push_str(line);
             continue;
         }
-        events.extend(html.take().map(|block| Event::Html(block.into())));
+        events.extend(html.take().map(html_block));
         events.push(event);
     }
-    events.extend(html.map(|block| Event::Html(block.into())));
+    events.extend(html.map(html_block));
     let (events, footnote_ids) = gather_footnotes(events);
     let mut ids = heading_ids(&events, footnote_ids).into_iter();
     let mut html_events = Vec::with_capacity(events.len());
@@ -443,13 +445,13 @@ fn rewrite_html(
                 .get(..attr.len())
                 .is_some_and(|b| b.eq_ignore_ascii_case(attr.as_bytes()))
         };
-        let (is_src, start) = if starts("src=") {
-            (true, i + 4)
-        } else if starts("href=") {
-            (false, i + 5)
-        } else {
+        let Some(attr) = ["src=", "srcset=", "href="]
+            .into_iter()
+            .find(|attr| starts(attr))
+        else {
             continue;
         };
+        let start = i + attr.len();
         let Some(&quote) = bytes.get(start).filter(|&&q| q == b'"' || q == b'\'') else {
             continue;
         };
@@ -457,19 +459,47 @@ fn rewrite_html(
             continue;
         };
         let value = &html[start + 1..start + 1 + len];
-        let target = if is_src {
-            image_data(repo, git_ref, base, value)
-        } else {
-            link_target(git_ref, base, repo_root, value)
+        let target = match attr {
+            "src=" => image_data(repo, git_ref, base, value).map(|data| escape_str(&data)),
+            "srcset=" => rewrite_srcset(repo, git_ref, base, value),
+            _ => link_target(git_ref, base, repo_root, value).map(|link| escape_str(&link)),
         };
         if let Some(target) = target {
             rewritten.push_str(&html[copied..start + 1]);
-            rewritten.push_str(&escape_str(&target));
+            rewritten.push_str(&target);
             copied = start + 1 + len;
         }
     }
     rewritten.push_str(&html[copied..]);
     rewritten
+}
+
+fn rewrite_srcset(repo: &RepoInfo, git_ref: &RefInfo, base: &str, srcset: &str) -> Option<String> {
+    let mut rewritten = String::new();
+    let mut copied = 0;
+    let mut at = 0;
+    while let Some(i) = srcset[at..].find(|c: char| !c.is_ascii_whitespace() && c != ',') {
+        let start = at + i;
+        let end = srcset[start..]
+            .find(|c: char| c.is_ascii_whitespace())
+            .map_or(srcset.len(), |i| start + i);
+        let url = srcset[start..end].trim_end_matches(',');
+        if let Some(data) = image_data(repo, git_ref, base, url) {
+            rewritten.push_str(&srcset[copied..start]);
+            rewritten.push_str(&data);
+            copied = start + url.len();
+        }
+        at = if start + url.len() < end {
+            end
+        } else {
+            srcset[end..].find(',').map_or(srcset.len(), |i| end + i)
+        };
+    }
+    if copied == 0 {
+        return None;
+    }
+    rewritten.push_str(&srcset[copied..]);
+    Some(rewritten)
 }
 
 fn link_target(git_ref: &RefInfo, base: &str, repo_root: &str, url: &str) -> Option<String> {
