@@ -8,7 +8,7 @@ DOC = style.css favicon.ico README.md LICENSE
 all:
 	cargo build --release --locked
 
-install:
+install: all
 	mkdir -p ${DESTDIR}${PREFIX}/bin
 	cp -f target/release/wit ${DESTDIR}${PREFIX}/bin
 	chmod 755 ${DESTDIR}${PREFIX}/bin/wit
