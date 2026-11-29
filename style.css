@@ -1957,6 +1957,14 @@ a.brand,
   font-weight: 600;
 }
 
+.rel-title {
+  font-weight: 400;
+}
+
+.rel-title::before {
+  color: var(--muted);
+}
+
 .rel-sum {
   min-width: 0;
 }
@@ -1974,6 +1982,7 @@ a.brand,
 
 .commit-by::before,
 .short-id::after,
+.rel-title::before,
 .commit-title > .commit-id::after {
   content: "\a0\b7\a0";
 }

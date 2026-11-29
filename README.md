@@ -64,7 +64,7 @@ scp foo-linux-x86_64 foo-linux-aarch64 user@server:<repo>/releases/v1.2/
 git push origin v1.2
 ```
 
-The repo gets a releases tab and a "latest release" row on its summary. The releases page shows each release's tag message as markdown and its files as download links, with their sizes and sha256 sums, followed by the tag's source code as `.zip` and `.tar.gz`.
+The repo gets a releases tab and a "latest release" row on its summary. The releases page shows the first line of each release's tag message as its title, beside the tag's name, the rest of the message as markdown, and its files as download links, with their sizes and sha256 sums, followed by the tag's source code as `.zip` and `.tar.gz`.
 
 wit hardlinks the files into the site, at `<repo>/releases/<tag>/`, so keep the repos and the site on one filesystem; otherwise it copies them on every rebuild. A hardlink has the upload's permissions, so the web server must be able to read the uploaded files. Serve the site over HTTPS only.
 

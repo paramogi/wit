@@ -114,6 +114,7 @@ impl RefInfo {
 pub struct Release {
     pub tag: String,
     pub date: DateTime<FixedOffset>,
+    pub title: String,
     pub notes: String,
     pub dir: PathBuf,
     pub files: Vec<String>,
@@ -521,11 +522,15 @@ fn read_releases(repo: &Repository, path: &str, tags: &[RefInfo]) -> Result<Vec<
         files.sort();
         let tag_ref = repo.find_reference(&format!("refs/tags/{}", tag.name))?;
         let annotated = tag_ref.peel_to_tag().ok();
-        let notes = annotated
+        let message = annotated
             .as_ref()
             .and_then(|t| t.message_bytes())
             .map(|m| String::from_utf8_lossy(m).trim().to_string())
             .unwrap_or_default();
+        let (title, notes) = message.split_once('\n').unwrap_or((&message, ""));
+        let title = Some(title.trim()).filter(|title| *title != tag.name);
+        let title = title.unwrap_or_default().to_string();
+        let notes = notes.trim().to_string();
         let date = annotated
             .as_ref()
             .and_then(|t| t.tagger())
@@ -534,6 +539,7 @@ fn read_releases(repo: &Repository, path: &str, tags: &[RefInfo]) -> Result<Vec<
         releases.push(Release {
             tag: tag.name.clone(),
             date,
+            title,
             notes,
             dir,
             files,

@@ -705,11 +705,20 @@ pub fn gen_releases(repo: &RepoInfo, sums: &[Vec<(usize, String)>]) -> String {
         let Some(tag) = repo.tags.iter().find(|t| t.name == release.tag) else {
             continue;
         };
+        let (hover, title) = if release.title.is_empty() {
+            Default::default()
+        } else {
+            let title = escape_str(&release.title);
+            (
+                format!(" title=\"{title}\""),
+                format!("<span class=\"rel-title\">{title}</span>"),
+            )
+        };
         body.push_str(&format!(
             "\
 <section id=\"release-{}\" class=\"box mt-0 p-0 rel\">\n\
 <div class=\"flex items-center gap-2 px border-b rel-head\">\n\
-<div class=\"flex-1 flex items-center gap rel-name\">{}<a class=\"truncate\" href=\"../{}\">{}</a></div>\n\
+<div class=\"flex-1 flex items-center gap rel-name\">{}<a class=\"truncate\" href=\"../{}\"{hover}>{}{title}</a></div>\n\
 <div class=\"ml-auto flex items-center\">\n\
 <div class=\"flex items-center tree-commit short-id\">{}</div>\n\
 {}\
