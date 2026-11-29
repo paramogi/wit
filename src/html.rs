@@ -1026,7 +1026,7 @@ pub fn gen_commits(
 <div class=\"log\">\n\
 <div class=\"box sticky flex items-center gap flex-wrap m-0\">\n\
 {}\
-<div>{count}</div>\n\
+<div class=\"ml-auto\">{count}</div>\n\
 </div>\n\
 ",
         ref_menu(repo, git_ref, &repo_root, Tab::Commits, "", "page")
