@@ -1266,19 +1266,13 @@ pre.chroma[style] {
 
 .chroma .cl {
   display: inline-block;
-  padding-right: 0.5em;
-}
-
-pre.chroma[style] code {
-  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 pre.chroma[style] .cl {
   max-width: calc(100% - var(--ln) - 1.5em);
-  padding-right: 0;
   vertical-align: top;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 
 .chroma .ln:target {
@@ -1289,7 +1283,6 @@ pre.chroma[style] .cl {
 
 .chroma code {
   display: block;
-  min-width: max-content;
 }
 
 .diff-stat {
