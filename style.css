@@ -1575,6 +1575,24 @@ pre.chroma[style] .cl {
   .branch-row .branch-sha::after {
     content: none;
   }
+
+  .row.rel-file {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    gap: 0.15rem 0.65rem;
+  }
+
+  .rel-file .rel-sum {
+    grid-area: 2 / 1 / auto / -1;
+    margin-left: calc(16px + 0.65rem);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .rel-file .rel-size {
+    grid-area: 1 / 2;
+    width: auto;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
