@@ -4,10 +4,13 @@ use crate::html::{
 };
 use crate::repo_info::{RefInfo, RepoInfo};
 
+use math_core::{LatexToMathML, MathCoreConfig, MathDisplay};
 use pulldown_cmark::{
-    BlockQuoteKind, Event, HeadingLevel, LinkType, Options, Parser, Tag, TagEnd, html::push_html,
+    BlockQuoteKind, CodeBlockKind, Event, HeadingLevel, LinkType, Options, Parser, Tag, TagEnd,
+    html::push_html,
 };
 use std::collections::{HashMap, HashSet};
+use std::thread;
 
 const PAGE_IDS: [&str; 7] = [
     "header",
@@ -20,6 +23,10 @@ const PAGE_IDS: [&str; 7] = [
 ];
 
 const NUMBERED_PAGE_IDS: [&str; 2] = ["ref-more-", "release-"];
+
+const MAX_FORMULA: usize = 2000;
+
+const MATH_STACK: usize = 32 << 20;
 
 struct RawHeading {
     start: usize,
@@ -53,7 +60,9 @@ pub fn write_markdown(
         | Options::ENABLE_STRIKETHROUGH
         | Options::ENABLE_TASKLISTS
         | Options::ENABLE_FOOTNOTES
-        | Options::ENABLE_GFM;
+        | Options::ENABLE_GFM
+        | Options::ENABLE_MATH;
+    let text = escape_dollars(text.into_owned(), options);
     let parsed = Parser::new_ext(&text, options).map(|mut event| {
         match &mut event {
             Event::Start(Tag::Link {
@@ -94,8 +103,39 @@ pub fn write_markdown(
     let mut ids = heading_ids(&events, footnote_ids).into_iter();
     let mut html_events = Vec::with_capacity(events.len());
     let mut heading_end: Option<String> = None;
+    let mut math_block: Option<String> = None;
+    let mut in_image = false;
     for event in events {
         match event {
+            Event::Start(Tag::Image { .. }) | Event::End(TagEnd::Image) => {
+                in_image = matches!(event, Event::Start(_));
+                html_events.push(event);
+            }
+            Event::InlineMath(latex) if !in_image => {
+                html_events.push(math_event(&latex, MathDisplay::Inline, "$"));
+            }
+            Event::DisplayMath(latex) if !in_image => {
+                html_events.push(math_event(&latex, MathDisplay::Block, "$$"));
+            }
+            Event::Start(Tag::CodeBlock(CodeBlockKind::Fenced(lang))) if &*lang == "math" => {
+                math_block = Some(String::new());
+            }
+            Event::Text(text) if math_block.is_some() => {
+                math_block.get_or_insert_default().push_str(&text);
+            }
+            Event::End(TagEnd::CodeBlock) if math_block.is_some() => {
+                let latex = math_block.take().unwrap_or_default();
+                match mathml(&latex, MathDisplay::Block) {
+                    Some(math) => {
+                        html_events.push(Event::Html(format!("<p>{math}</p>\n").into()));
+                    }
+                    None => html_events.extend([
+                        Event::Start(Tag::CodeBlock(CodeBlockKind::Fenced("math".into()))),
+                        Event::Text(latex.into()),
+                        Event::End(TagEnd::CodeBlock),
+                    ]),
+                }
+            }
             Event::Start(Tag::Heading {
                 level,
                 classes,
@@ -185,6 +225,55 @@ pub fn write_markdown(
     body.push_str(&format!("<div class=\"{class}\">"));
     push_html(body, html_events.into_iter());
     body.push_str("</div>\n");
+}
+
+fn escape_dollars(mut text: String, options: Options) -> String {
+    while text.contains('$') {
+        let word = |c: Option<char>| c.is_some_and(char::is_alphanumeric);
+        let found: Vec<usize> = Parser::new_ext(&text, options)
+            .into_offset_iter()
+            .filter(|(event, _)| matches!(event, Event::InlineMath(_)))
+            .filter_map(|(_, range)| {
+                if word(text[..range.start].chars().next_back()) {
+                    Some(range.start)
+                } else {
+                    word(text[range.end..].chars().next()).then(|| range.end - 1)
+                }
+            })
+            .collect();
+        if found.is_empty() {
+            break;
+        }
+        for at in found.into_iter().rev() {
+            text.insert(at, '\\');
+        }
+    }
+    text
+}
+
+fn mathml(latex: &str, display: MathDisplay) -> Option<String> {
+    if latex.len() > MAX_FORMULA {
+        return None;
+    }
+    let convert = || {
+        let converter = LatexToMathML::new(MathCoreConfig::default(), Vec::new()).ok()?;
+        let math = converter.convert_with_local_state(latex.trim(), display);
+        Some(math.ok()?.mathml)
+    };
+    thread::scope(|scope| {
+        let thread = thread::Builder::new().stack_size(MATH_STACK);
+        thread.spawn_scoped(scope, convert).ok()?.join().ok()?
+    })
+}
+
+fn math_event<'a>(latex: &str, display: MathDisplay, delimiter: &str) -> Event<'a> {
+    let inner = latex
+        .strip_prefix('`')
+        .and_then(|latex| latex.strip_suffix('`'));
+    match mathml(inner.unwrap_or(latex), display) {
+        Some(math) => Event::InlineHtml(math.into()),
+        None => Event::Text(format!("{delimiter}{latex}{delimiter}").into()),
+    }
 }
 
 fn gather_footnotes(events: Vec<Event<'_>>) -> (Vec<Event<'_>>, Vec<String>) {
@@ -289,7 +378,10 @@ fn heading_ids(events: &[Event], footnote_ids: Vec<String>) -> Vec<(String, Stri
     for event in events {
         match event {
             Event::Start(Tag::Heading { .. }) => heading = Some(String::new()),
-            Event::Text(text) | Event::Code(text) => {
+            Event::Text(text)
+            | Event::Code(text)
+            | Event::InlineMath(text)
+            | Event::DisplayMath(text) => {
                 if let Some(heading) = &mut heading {
                     heading.push_str(text);
                 }

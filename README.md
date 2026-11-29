@@ -2,7 +2,7 @@ A lightweight, static Git web frontend written in Rust
 
 ## Installation
 
-Build with Rust's cargo, then install (`PREFIX` defaults to `/usr/local`):
+Build with Rust's cargo (Rust 1.96 or newer), then install (`PREFIX` defaults to `/usr/local`):
 
 ```
 make
@@ -21,6 +21,7 @@ Crate dependencies:
 - anyhow
 - imagesize
 - sha2
+- math-core
 
 ## Usage:
 
@@ -69,4 +70,4 @@ wit hardlinks the files into the site, at `<repo>/releases/<tag>/`, so keep the 
 
 ## Credits
 
-The icons are from [Phosphor Icons](https://github.com/phosphor-icons/core), Copyright (c) 2023 Phosphor Icons, licensed under the [MIT License](https://github.com/phosphor-icons/core/blob/main/LICENSE) (`fonts/phosphor-icons-MIT.txt`). The font is [Recursive](https://github.com/arrowtype/recursive), Copyright 2019 The Recursive Project Authors, licensed under the SIL Open Font License 1.1 (`fonts/OFL.txt`).
+The icons are from [Phosphor Icons](https://github.com/phosphor-icons/core), Copyright (c) 2023 Phosphor Icons, licensed under the [MIT License](https://github.com/phosphor-icons/core/blob/main/LICENSE) (`fonts/phosphor-icons-MIT.txt`). The font is [Recursive](https://github.com/arrowtype/recursive), Copyright 2019 The Recursive Project Authors, licensed under the SIL Open Font License 1.1 (`fonts/OFL.txt`). The math font is a subset of [New Computer Modern](https://git.gnu.org.ua/newcm.git/about/) Math, modified by [math-core-fonts](https://github.com/tmke8/math-core-fonts), licensed under the GUST Font License (`fonts/GUST-FONT-LICENSE.txt`, `fonts/lppl.txt`). The CSS fixes for math come from [math-core](https://github.com/tmke8/math-core), Copyright 2020 Hiromu Sugiura, [MIT License](https://github.com/tmke8/math-core/blob/main/LICENSE) (`fonts/math-core-MIT.txt`).
