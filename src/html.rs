@@ -398,7 +398,7 @@ fn wrap_page(title: &str, nav: Option<&RepoNav>, body: &str) -> String {
             }
             (
                 nav.tab.main_class(),
-                "<footer class=\"site-footer\">powered by <a href=\"#\">wit</a></footer>\n",
+                "<footer class=\"site-footer\">powered by <a href=\"https://git.paramogi.world/wit/\">wit</a></footer>\n",
             )
         }
         None => {
