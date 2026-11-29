@@ -1035,10 +1035,6 @@ main {
   padding: 0.4rem 0.75rem 0.6rem;
 }
 
-.action-releases .markdown-body > :is(p, ul, ol, blockquote, .markdown-heading) {
-  max-width: var(--measure);
-}
-
 .markdown-body > :first-child,
 .markdown-body > .markdown-heading:first-child > :first-child {
   margin-top: 0;
