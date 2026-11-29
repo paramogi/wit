@@ -789,16 +789,16 @@ fn summary_cell(repo_root: &str, id: &str, summary: &str) -> String {
 }
 
 fn commit_cells(repo_root: &str, id: &str, summary: &str, date: &DateTime<FixedOffset>) -> String {
+    let href = format!("{repo_root}commits/{id}");
+    let summary = escape_str(summary);
     format!(
         "\
+<div class=\"flex items-center tree-commit short-id\"><a href=\"{href}\" class=\"commit-id row-link\">{}{}</a></div>\n\
+<div class=\"flex flex-2 tree-commit\"><a class=\"truncate row-link\" href=\"{href}\" title=\"{summary}\">{summary}</a></div>\n\
 {}\
-<div class=\"ml-auto flex items-center\">\n\
-<div class=\"flex items-center tree-commit short-id\">{}</div>\n\
-{}\
-</div>\n\
 ",
-        summary_cell(repo_root, id, summary),
-        short_id(repo_root, id),
+        icon("git-commit"),
+        &id[..7],
         date_cell(date)
     )
 }
@@ -893,7 +893,7 @@ pub fn gen_blob(
     let mut body = ref_bar(repo, git_ref, &path, &repo_root, commits, "page");
     if !details.is_empty() {
         body.push_str(&format!(
-            "<div class=\"box joined flex items-center gap last-commit\">\n{details}</div>\n"
+            "<div class=\"box joined flex items-center gap row last-commit\">\n{details}</div>\n"
         ));
     }
     let views = has_source_view(entry);
@@ -1654,7 +1654,7 @@ fn write_listing(
     };
     if !head.is_empty() {
         body.push_str(&format!(
-            "<div class=\"flex items-center gap px border-b last-commit\">\n{head}</div>\n"
+            "<div class=\"flex items-center gap px row border-b last-commit\">\n{head}</div>\n"
         ));
     }
     if !dir.path.is_empty() {

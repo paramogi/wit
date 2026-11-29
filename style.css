@@ -1647,13 +1647,18 @@ pre.chroma[style] .cl {
   background-color: var(--stripe);
 }
 
-.last-commit > .tree-commit {
+.last-commit > .short-id + .tree-commit {
+  margin-left: -0.65rem;
   color: var(--fg);
   --link: var(--fg);
 }
 
-.last-commit > .tree-commit a {
+.last-commit > .short-id + .tree-commit a {
   font-weight: 500;
+}
+
+.last-commit:hover > .short-id {
+  text-decoration: underline var(--fg);
 }
 
 .up-row .tree-path a {
