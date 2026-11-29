@@ -924,7 +924,9 @@ pub fn gen_blob(
             content,
         ),
         _ if text => write_code(&mut body, content),
-        _ => body.push_str("binary file, cannot display\n"),
+        _ => body.push_str(
+            "<pre class=\"chroma\"><code><span class=\"cl\">cannot display</span></code></pre>\n",
+        ),
     }
     if views {
         write_code(&mut body, content);
