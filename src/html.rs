@@ -1327,8 +1327,25 @@ pub fn path_href(git_ref: &RefInfo, repo_root: &str, path: &str) -> Option<Strin
     git_ref
         .submodules
         .iter()
-        .find(|(module, url)| *module == path && url.starts_with("https://"))
-        .map(|(_, url)| url.clone())
+        .filter(|(module, _)| *module == path)
+        .find_map(|(_, url)| web_url(url))
+}
+
+fn web_url(url: &str) -> Option<String> {
+    if url.starts_with("https://") {
+        return Some(url.to_string());
+    }
+    let (host, path) = match url.strip_prefix("ssh://git@") {
+        Some(rest) => rest
+            .split_once('/')
+            .filter(|(host, _)| !host.contains(':'))?,
+        None => url
+            .strip_prefix("git@")?
+            .split_once(':')
+            .filter(|(host, _)| !host.contains('/'))?,
+    };
+    let path = path.trim_start_matches('/');
+    (!host.is_empty() && !path.is_empty()).then(|| format!("https://{host}/{path}"))
 }
 
 pub fn follow_links(git_ref: &RefInfo, path: &str) -> Option<String> {
