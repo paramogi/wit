@@ -70,6 +70,7 @@
   --stuck-shadow: 0 6px 12px -6px rgb(0 0 0 / 0.22);
   --menu-shadow: 0 6px 18px rgb(0 0 0 / 0.1);
   --switch-w: 12rem;
+  --switch-h: 1.5625rem;
   --bar-h: 2.65rem;
   --measure: 40rem;
 }
@@ -586,10 +587,11 @@ main {
 }
 
 .view-switch {
-  float: right;
   position: sticky;
   top: 0;
-  margin-bottom: -1px;
+  width: var(--switch-w);
+  height: var(--switch-h);
+  margin-left: auto;
   border-radius: 0 0 var(--radius) var(--radius);
 }
 
@@ -604,6 +606,8 @@ main {
 }
 
 .view-switch + .file-head {
+  margin-top: calc(-1 * var(--switch-h));
+  margin-right: var(--switch-w);
   view-timeline: --switch block;
   view-timeline-inset: 0px;
 }
