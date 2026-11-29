@@ -1269,11 +1269,11 @@ pre.chroma[style] {
   padding-right: 0.5em;
 }
 
-#view-source ~ .chroma code {
+pre.chroma[style] code {
   min-width: 0;
 }
 
-#view-source ~ .chroma .cl {
+pre.chroma[style] .cl {
   max-width: calc(100% - var(--ln) - 1.5em);
   padding-right: 0;
   vertical-align: top;
