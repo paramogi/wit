@@ -1278,7 +1278,7 @@ pre.chroma[style] {
   padding-right: 0;
   vertical-align: top;
   white-space: pre-wrap;
-  word-break: break-all;
+  overflow-wrap: anywhere;
 }
 
 .chroma .ln:target {
