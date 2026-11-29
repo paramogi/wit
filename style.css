@@ -1463,6 +1463,26 @@ pre.chroma[style] .cl {
   }
 }
 
+@media screen and (width < 1100px) {
+  .summary-main,
+  .summary-side {
+    display: contents;
+  }
+
+  .summary-main > *,
+  .summary-side > * {
+    min-width: 0;
+  }
+
+  .summary-meta-box {
+    order: -1;
+  }
+
+  .summary-side > :not(.summary-meta-box) {
+    order: 1;
+  }
+}
+
 .repo-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
