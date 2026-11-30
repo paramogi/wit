@@ -33,19 +33,10 @@ const MARKDOWN_BOX: &str = "box markdown-body";
 
 pub const ARCHIVE_FORMATS: [&str; 2] = ["zip", "tar.gz"];
 
-const REPO_FILES: [(&str, &str, f32, [&str; 2]); 2] = [
-    ("README", "book", 3.717, README_NAMES),
-    ("LICENSE", "law", 3.874, ["LICENSE", "COPYING"]),
+const REPO_FILES: [(&str, &str, [&str; 2]); 2] = [
+    ("README", "book", README_NAMES),
+    ("LICENSE", "law", ["LICENSE", "COPYING"]),
 ];
-
-const NAV_CSS: &str = include_str!("nav.css");
-const TAB_GAP: f32 = 1.1;
-const COUNT_GAP: f32 = 0.2;
-const DIGIT_WIDTH: f32 = 0.4875;
-const DOC_ICON: f32 = 1.0;
-const DOC_GAP: f32 = 1.0;
-const PAGE_MARGINS: f32 = 2.0;
-const SCROLLBAR: f32 = 1.0;
 
 const IMAGE_TYPES: [(&str, &str); 6] = [
     ("png", "image/png"),
@@ -125,17 +116,6 @@ impl Tab {
             Tab::Branches => "branches",
             Tab::Tags => "tags",
             Tab::Releases => "releases",
-        }
-    }
-
-    fn width(self) -> f32 {
-        match self {
-            Tab::Summary => 7.752,
-            Tab::Tree => 3.657,
-            Tab::Commits => 7.227,
-            Tab::Branches => 7.682,
-            Tab::Tags => 3.849,
-            Tab::Releases => 7.348,
         }
     }
 
@@ -261,7 +241,6 @@ struct DocLink {
     href: String,
     label: &'static str,
     icon: &'static str,
-    width: f32,
 }
 
 fn doc_links(nav: &RepoNav, repo_root: &str) -> Vec<DocLink> {
@@ -273,7 +252,7 @@ fn doc_links(nav: &RepoNav, repo_root: &str) -> Vec<DocLink> {
     };
     REPO_FILES
         .iter()
-        .filter_map(|&(label, icon, width, names)| {
+        .filter_map(|&(label, icon, names)| {
             let path = follow_links(git_ref, &repo_file(root, &names)?.name)?;
             let href = path_href(git_ref, repo_root, &path)?;
             Some(DocLink {
@@ -285,7 +264,6 @@ fn doc_links(nav: &RepoNav, repo_root: &str) -> Vec<DocLink> {
                 href: escape_str(&href),
                 label,
                 icon,
-                width,
             })
         })
         .collect()
@@ -372,7 +350,6 @@ fn wrap_page(title: &str, nav: Option<&RepoNav>, body: &str) -> String {
         None => (String::new(), title.to_string()),
     };
     let mut header = String::from("<header class=\"topbar\">\n<div id=\"header\">\n");
-    let mut menu_style = String::new();
     let (main_class, footer) = match nav {
         Some(nav) => {
             let repo_root = "../".repeat(nav.depth);
@@ -389,7 +366,6 @@ fn wrap_page(title: &str, nav: Option<&RepoNav>, body: &str) -> String {
             let on_file = docs.iter().any(|doc| !doc.current.is_empty());
             let mut tabs = String::new();
             let mut items = String::new();
-            let mut width = -TAB_GAP;
             for tab in repo_tabs(nav.repo) {
                 let current = match (tab == nav.tab, on_file) {
                     (false, _) => "",
@@ -409,13 +385,11 @@ fn wrap_page(title: &str, nav: Option<&RepoNav>, body: &str) -> String {
                     "<a class=\"tab\"{current} href=\"{href}\"><span class=\"tab-label\" data-label=\"{label}\">{label}</span>"
                 ));
                 items.push_str(&format!("<a href=\"{href}\"{current}><span>{label}</span>"));
-                width += TAB_GAP + tab.width();
                 if let Some(count) = count {
                     tabs.push_str(&format!(
                         "<span class=\"tab-count\"><span class=\"vh\">, </span>{count}</span>"
                     ));
                     items.push_str(&format!("<span>{count}</span>"));
-                    width += COUNT_GAP + DIGIT_WIDTH * count.to_string().len() as f32;
                 }
                 tabs.push_str("</a>\n");
                 items.push_str("</a>\n");
@@ -453,7 +427,6 @@ fn wrap_page(title: &str, nav: Option<&RepoNav>, body: &str) -> String {
             ));
             if !docs.is_empty() {
                 header.push_str("<nav class=\"repo-docs\" aria-label=\"documents\">\n");
-                width -= DOC_GAP;
                 for doc in &docs {
                     let DocLink {
                         current,
@@ -465,11 +438,9 @@ fn wrap_page(title: &str, nav: Option<&RepoNav>, body: &str) -> String {
                         "<a class=\"doc-link\"{current} href=\"{href}\">{}{label}</a>\n",
                         icon(doc.icon)
                     ));
-                    width += DOC_GAP + DOC_ICON + doc.width;
                 }
                 header.push_str("</nav>\n");
             }
-            menu_style = nav_style(width);
             (
                 nav.tab.main_class(),
                 "<footer class=\"site-footer\">powered by <a href=\"https://git.paramogi.world/wit/\">wit</a></footer>\n",
@@ -498,7 +469,6 @@ fn wrap_page(title: &str, nav: Option<&RepoNav>, body: &str) -> String {
 <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\
 <title>{}</title>\n\
 <link rel=\"stylesheet\" href=\"{root}style.css\">\n\
-{menu_style}\
 <link rel=\"icon\" href=\"{root}favicon.ico\">\n\
 </head>\n\
 <body>\n\
@@ -513,11 +483,6 @@ fn wrap_page(title: &str, nav: Option<&RepoNav>, body: &str) -> String {
 ",
         escape_str(&title)
     )
-}
-
-fn nav_style(width: f32) -> String {
-    let below = ((width + PAGE_MARGINS + SCROLLBAR) * 100.0).ceil() / 100.0;
-    format!("<style media=\"(width < {below}rem)\">\n{NAV_CSS}</style>\n")
 }
 
 fn description(repo: &RepoInfo) -> (&'static str, String) {
