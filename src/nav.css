@@ -1,0 +1,19 @@
+.topbar:has(> .repo-tabs) { padding-top: 1rem; margin-bottom: 1rem; }
+.topbar:has(> .repo-tabs) > :is(.repo-tabs, .repo-docs) { display: none; }
+.topbar #header { flex-wrap: nowrap; align-items: center; height: 2.1rem; }
+.topbar #site_path { flex: 0 1 auto; min-width: 0; align-items: center; }
+.topbar #site_path > a { display: flex; }
+.topbar:has(> .repo-tabs) :is(#site_path, a.brand) { font-size: var(--text-base); }
+.topbar:has(> .repo-tabs) #site_path::before, .topbar:has(> .repo-tabs) .nav-only { content: "/"; display: block; flex-shrink: 0; margin: 0 0.25rem; font-family: var(--font-ui); font-size: var(--text-base); font-weight: 300; font-style: normal; font-variation-settings: "MONO" 0; letter-spacing: 0; line-height: 1.5; color: var(--muted); }
+.nav-btn { display: flex; flex-shrink: 0; align-items: center; box-sizing: border-box; height: 2.1rem; gap: 0.25rem; padding: 0 0.35rem; font: inherit; font-size: var(--text-base); color: var(--fg); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); cursor: pointer; }
+.nav-menu.ref-menu-list { min-width: 13rem; position-area: bottom span-left; }
+.nav-menu.ref-menu-list a { display: flex; gap: 1.5rem; }
+.nav-menu a > span:last-child:not(:first-child) { margin-left: auto; font-family: var(--font-mono); font-variation-settings: "MONO" 1; color: var(--muted); }
+.nav-icons { display: flex; flex: 1 1 0; justify-content: flex-end; column-gap: 0.45rem; min-width: 2.2rem; padding-left: 0.65rem; container-type: inline-size; }
+.nav-icons.docs-2 { min-width: 4.15rem; }
+.nav-icons a { display: flex; flex: none; align-items: center; box-sizing: border-box; height: 2.1rem; gap: 0.25rem; padding: 0 0.1rem; font-size: var(--text-sm); line-height: 1.25rem; --link: var(--muted); }
+.nav-icons a > svg { flex-shrink: 0; }
+@container (width < 5.15rem) { .docs-1 span { display: none; } .docs-1 svg { width: 21px; height: 21px; } }
+@container (width < 10.45rem) { .docs-2 span { display: none; } .docs-2 svg { width: 21px; height: 21px; } }
+.nav-icons a[aria-current] { --link: var(--fg); font-weight: 600; }
+.nav-icons a[aria-current] > svg { color: var(--fg); }

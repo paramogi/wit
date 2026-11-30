@@ -2085,10 +2085,29 @@ header.subtitle h2 .count {
   gap: 0.25rem 0;
   margin-bottom: 2rem;
   padding-top: 2rem;
+  --fit-bg: var(--bg);
 }
 
 .topbar:has(> .repo-tabs) {
   margin-bottom: 1rem;
+}
+
+#site_path > a {
+  min-width: 0;
+}
+
+.nav-only,
+.nav-btn,
+.nav-icons {
+  display: none;
+}
+
+.nav-menu > a:first-child {
+  border-radius: var(--radius-inner) var(--radius-inner) 0 0;
+}
+
+.nav-menu > a:last-child {
+  border-radius: 0 0 var(--radius-inner) var(--radius-inner);
 }
 
 .repo-docs {
@@ -2314,19 +2333,8 @@ a:is(.commit-id, .release-id) {
 }
 
 @media only screen and (max-width: 600px) {
-  a.brand[aria-current],
-  #site_path,
-  .tab {
+  a.brand[aria-current] {
     font-size: var(--text-xl);
-  }
-
-  a.brand,
-  #site_path::before {
-    font-size: var(--text-lg);
-  }
-
-  .repo-tabs {
-    flex-basis: auto;
   }
 
   .branch-row {
