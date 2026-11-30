@@ -245,6 +245,7 @@ label {
   font-size: var(--text-base);
   color: inherit;
   background-color: var(--code);
+  --fit-bg: var(--code);
 }
 
 .ref-btn svg {
@@ -278,6 +279,7 @@ label {
 .ref-btn:hover,
 .ref-menu:has(> :popover-open) > .ref-btn {
   background-color: var(--active);
+  --fit-bg: var(--active);
 }
 
 .ref-btn svg:nth-last-child(-n + 2) {
@@ -606,7 +608,7 @@ main {
   min-width: 0;
   height: calc(1lh + 0.3rem + 2px);
   row-gap: 2rem;
-  overflow: hidden;
+  overflow: clip;
   font-size: var(--text-sm);
 }
 
@@ -1692,45 +1694,180 @@ pre.chroma[style] .cl {
   }
 }
 
-.ref-bar > span:not([class]) {
-  color: var(--muted);
-}
-
 .ref-bar {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  height: 2.725rem;
+  row-gap: 3rem;
+  overflow: clip;
   white-space: nowrap;
+  --fit-bg: var(--surface);
 }
 
-.ref-bar > :is(a, span) {
+.ref-bar,
+.ref-main,
+.ref-crumbs {
+  column-gap: 0.5rem;
+}
+
+.ref-main {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  min-width: 0;
+}
+
+.ref-main > :is(a, span) {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.ref-bar > a:not(.ref-bar-commits) {
-  flex-shrink: 100;
-  min-width: 1.5em;
+:is(.ref-main, .ref-crumbs) > span:not([class]) {
+  flex-shrink: 0;
+  color: var(--muted);
 }
 
-.ref-bar > :is(.ref-bar-commits, span:not([class])) {
-  flex-shrink: 0;
+.ref-main > .ref-menu {
+  flex: 0 1 auto;
+  min-width: min-content;
+  max-width: max(35%, 6.5rem, min(32rem, 100% - 20rem));
+}
+
+.ref-main > a.ref-repo {
+  flex: 0 1000000 auto;
+  min-width: 1.2em;
+}
+
+.ref-main > .ref-path {
+  display: grid;
+  flex: 0 1000000000000 auto;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 4.2rem;
+}
+
+.ref-main > .font-bold {
+  flex: 0 1000000000000 auto;
+  min-width: 1.9em;
+}
+
+.ref-layer {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: 1 / 1;
+  min-width: 0;
+  height: 1lh;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.ref-strut {
+  width: 0;
+  height: 1lh;
+}
+
+.ref-crumbs {
+  display: flex;
+  flex: 1 0 auto;
+  height: 1lh;
+  background: var(--surface);
+  pointer-events: auto;
+}
+
+.ref-layer.last {
+  flex-wrap: nowrap;
+}
+
+.ref-layer.last > .ref-crumbs {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.ref-layer.last > .ref-crumbs > .font-bold {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .ref-bar-commits {
+  flex-shrink: 0;
   margin-left: auto;
 }
 
+.fit-name {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 1.2em;
+}
+
+.fit-full {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  grid-area: 1 / 1;
+  min-width: 0;
+  height: 1lh;
+  overflow: clip;
+}
+
+.fit-full > i {
+  width: 0;
+  height: 1lh;
+  font-style: normal;
+}
+
+.fit-full > span {
+  flex: 1 0 auto;
+  height: 1lh;
+  white-space: nowrap;
+  background-color: var(--fit-bg);
+  transition: background-color 0.12s;
+}
+
+.fit-cut {
+  grid-area: 1 / 1;
+  min-width: 0;
+  height: 1lh;
+  container-type: inline-size;
+}
+
+.fit-cut > span {
+  display: block;
+  overflow: clip;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fit-cut > .fit-dots {
+  display: none;
+}
+
+@container (width < 1.9em) {
+  .fit-cut > .truncate {
+    display: none;
+  }
+
+  .fit-cut > .fit-dots {
+    display: block;
+  }
+}
+
+@media (max-width: 359px) {
+  .ref-bar,
+  .ref-main,
+  .ref-crumbs {
+    column-gap: 0.35rem;
+  }
+
+  .ref-bar .ref-btn {
+    padding-inline: 0.35rem;
+  }
+}
+
 @media only screen and (max-width: 600px) {
-  .ref-bar {
-    flex-wrap: wrap;
-    white-space: normal;
-  }
-
-  .ref-bar > :is(a, span) {
-    overflow: visible;
-    overflow-wrap: anywhere;
-  }
-
   .ref-bar.sticky {
     position: static;
   }

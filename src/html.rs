@@ -1497,8 +1497,9 @@ fn ref_bar(
     commits: usize,
     current: &str,
 ) -> String {
-    let mut bar =
-        String::from("<div class=\"box sticky flex items-center gap flex-wrap ref-bar\">\n");
+    let mut bar = String::from(
+        "<div class=\"box sticky flex items-center gap flex-wrap ref-bar\">\n<div class=\"ref-main\">\n",
+    );
     bar.push_str(&ref_menu(
         repo,
         git_ref,
@@ -1512,29 +1513,77 @@ fn ref_bar(
         let tree_path = format!("{}/{part}", parts[parts.len() - 1].1);
         parts.push((part, tree_path));
     }
-    for (i, (part, tree_path)) in parts.iter().enumerate() {
-        if i > 0 {
-            bar.push_str("<span>/</span>\n");
-        }
-        if i == parts.len() - 1 {
-            bar.push_str(&format!(
-                "<span class=\"font-bold\">{}</span>\n",
-                escape_str(part)
-            ));
-        } else {
-            bar.push_str(&format!(
-                "<a href=\"{repo_root}{}\">{}</a>\n",
-                Tab::Tree.href(tree_path),
-                escape_str(part)
-            ));
+    let links: Vec<(String, String)> = parts
+        .iter()
+        .map(|(part, tree_path)| {
+            (
+                format!("{repo_root}{}", Tab::Tree.href(tree_path)),
+                escape_str(part),
+            )
+        })
+        .collect();
+    if let [parents @ .., (_, name)] = links.as_slice() {
+        let last = format!("<span class=\"font-bold\">{name}</span>\n");
+        match parents {
+            [] => bar.push_str(&last),
+            [(href, repo_name), folders @ ..] => {
+                bar.push_str(&format!(
+                    "<a class=\"ref-repo\" href=\"{href}\">{}</a>\n<span>/</span>\n",
+                    fit_name(repo_name)
+                ));
+                if folders.is_empty() {
+                    bar.push_str(&last);
+                } else {
+                    write_path_layers(&mut bar, folders, &last);
+                }
+            }
         }
     }
+    bar.push_str("</div>\n");
     bar.push_str(&format!(
         "<a class=\"ref-bar-commits\" href=\"{repo_root}{}\">{}</a>\n</div>\n",
         Tab::Commits.href(&git_ref.dir),
         commit_count(commits)
     ));
     bar
+}
+
+fn write_path_layers(body: &mut String, folders: &[(String, String)], last: &str) {
+    body.push_str("<div class=\"ref-path\">\n");
+    for hidden in (0..=folders.len()).rev() {
+        let mut crumbs = Vec::new();
+        let tabindex = if hidden > 0 { " tabindex=\"-1\"" } else { "" };
+        if let Some((href, name)) = folders[..hidden].last() {
+            crumbs.push(format!(
+                "<a{tabindex} href=\"{href}\" title=\"{name}\" aria-label=\"folders up to {name}\">…</a>\n"
+            ));
+        }
+        for (href, name) in &folders[hidden..] {
+            crumbs.push(format!("<a{tabindex} href=\"{href}\">{name}</a>\n"));
+        }
+        crumbs.push(last.to_string());
+        let (class, strut) = if hidden == folders.len() {
+            (" last", "")
+        } else {
+            ("", "<span class=\"ref-strut\"></span>\n")
+        };
+        let aria = if hidden > 0 {
+            " aria-hidden=\"true\""
+        } else {
+            ""
+        };
+        body.push_str(&format!(
+            "<div class=\"ref-layer{class}\"{aria}>\n{strut}<div class=\"ref-crumbs\">\n{}</div>\n</div>\n",
+            crumbs.join("<span>/</span>\n")
+        ));
+    }
+    body.push_str("</div>\n");
+}
+
+fn fit_name(name: &str) -> String {
+    format!(
+        "<span class=\"fit-name\"><span class=\"fit-full\"><i>&#8203;</i><span>{name}</span></span><span class=\"fit-cut\" aria-hidden=\"true\"><span class=\"truncate\">{name}</span><span class=\"fit-dots\">…</span></span></span>"
+    )
 }
 
 fn commit_count(commits: usize) -> String {
@@ -1562,10 +1611,14 @@ fn ref_menu(
     current: &str,
 ) -> String {
     let name = escape_str(&git_ref.name);
+    let label = match tab {
+        Tab::Tree => fit_name(&name),
+        _ => format!("<span class=\"truncate\">{name}</span>"),
+    };
     let mut menu = format!(
         "\
 <div class=\"ref-menu\">\n\
-<button type=\"button\" class=\"ref-btn\" popovertarget=\"ref-menu\" aria-label=\"{name}, switch branch or tag\">{}<span class=\"truncate\">{name}</span>{}{}</button>\n\
+<button type=\"button\" class=\"ref-btn\" popovertarget=\"ref-menu\" aria-label=\"{name}, switch branch or tag\">{}{label}{}{}</button>\n\
 <div class=\"ref-menu-list\" id=\"ref-menu\" popover>\n\
 ",
         ref_icon(git_ref),
