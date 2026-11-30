@@ -1855,18 +1855,6 @@ pre.chroma[style] .cl {
   }
 }
 
-@media (max-width: 359px) {
-  .ref-bar,
-  .ref-main,
-  .ref-crumbs {
-    column-gap: 0.35rem;
-  }
-
-  .ref-bar .ref-btn {
-    padding-inline: 0.35rem;
-  }
-}
-
 @media only screen and (max-width: 600px) {
   .ref-bar.sticky {
     position: static;
