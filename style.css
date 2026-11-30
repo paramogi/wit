@@ -1855,24 +1855,6 @@ pre.chroma[style] .cl {
   }
 }
 
-@media only screen and (max-width: 600px) {
-  .ref-bar.sticky {
-    position: static;
-  }
-
-  .action-code .ref-bar {
-    animation: none;
-  }
-
-  .action-code .view-switch {
-    top: 0;
-  }
-
-  .action-code .view-switch + .file-head {
-    view-timeline-inset: 0px;
-  }
-}
-
 .joined.p-0 > :first-child {
   border-top-left-radius: 0;
   border-top-right-radius: 0;

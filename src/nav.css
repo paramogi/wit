@@ -17,3 +17,6 @@
 @container (width < 10.45rem) { .docs-2 span { display: none; } .docs-2 svg { width: 21px; height: 21px; } }
 .nav-icons a[aria-current] { --link: var(--fg); font-weight: 600; }
 .nav-icons a[aria-current] > svg { color: var(--fg); }
+.sticky, .view-switch, .action-code .view-switch { position: relative; top: 0; }
+.log-date { position: static; }
+.sticky, .action-code .ref-bar, .view-switch, .view-switch > :first-child, .view-switch > :last-child { animation: none; }
