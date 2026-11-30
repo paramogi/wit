@@ -891,9 +891,13 @@ main {
   border-bottom-right-radius: var(--radius-inner);
 }
 
-.ref-menu-list a.missing,
 .ref-menu-list a:not([aria-current]) svg {
   color: var(--muted);
+}
+
+.ref-menu-list a.missing,
+.ref-menu-list a.missing svg {
+  color: color-mix(in srgb, var(--muted) 55%, var(--surface));
 }
 
 .pager {
