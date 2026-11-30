@@ -75,7 +75,7 @@
   --folder: #b07d12;
   --stuck-shadow: 0 6px 12px -6px rgb(0 0 0 / 0.22);
   --menu-shadow: 0 6px 18px rgb(0 0 0 / 0.1);
-  --switch-w: 12rem;
+  --switch-w: clamp(9.25rem, 100vw - 14rem, 12rem);
   --switch-h: 1.5625rem;
   --bar-h: 2.65rem;
   --measure: 40rem;
@@ -603,6 +603,7 @@ main {
 
 .view-switch label {
   width: calc(var(--switch-w) / 2);
+  padding-inline: 0.2rem;
   text-align: center;
   font-size: var(--text-sm);
 }
@@ -749,10 +750,6 @@ main {
   margin-top: 0.45rem;
 }
 
-.ref-menu:not(.ref-more) > .ref-menu-list a {
-  padding-left: calc(0.55rem - 1px);
-}
-
 .ref-more .ref-menu-list {
   font-size: var(--text-base);
   position-area: bottom span-left;
@@ -787,6 +784,11 @@ main {
 #view-rendered:checked ~ .view-switch [for="view-rendered"] {
   background-color: var(--active);
   font-weight: 600;
+}
+
+#ref-branches:checked ~ .ref-kinds [for="ref-branches"],
+#ref-tags:checked ~ .ref-kinds [for="ref-tags"] {
+  font-weight: 800;
 }
 
 #ref-branches:focus-visible ~ .ref-kinds [for="ref-branches"],
@@ -830,8 +832,26 @@ main {
 .ref-menu-list a {
   display: block;
   flex-shrink: 0;
-  padding: 0.35rem 0.75rem;
+  padding: 0.55rem 0.75rem;
   border: 0;
+  color: var(--fg);
+}
+
+.ref-menu-list a:hover {
+  text-decoration: none;
+  background-color: var(--hover);
+}
+
+.ref-menu-list a[aria-current] {
+  border-color: var(--line-soft);
+  font-weight: 800;
+  color: var(--fg);
+  background-color: var(--active);
+}
+
+.ref-menu-list a[aria-current]:hover {
+  color: var(--fg);
+  background-color: var(--active-hover);
 }
 
 .ref-menu-list a svg {
@@ -1368,6 +1388,11 @@ pre.chroma[style] .cl {
   padding: 0.5rem 0.75rem;
 }
 
+.summary-meta-row:not(:last-child) {
+  flex-wrap: wrap;
+  row-gap: 0.2rem;
+}
+
 .summary-meta-key {
   width: 7rem;
   flex-shrink: 0;
@@ -1375,6 +1400,14 @@ pre.chroma[style] .cl {
 
 .summary-meta-val {
   min-width: 0;
+}
+
+.summary-meta-val.truncate {
+  flex: 1 1 8rem;
+}
+
+.summary-meta-val:has(> .release-id) {
+  flex: 1 1 11rem;
 }
 
 .summary-meta-val:has(> :is(.commit-id, .release-id)) {
