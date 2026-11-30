@@ -2361,6 +2361,12 @@ math:not([display="block"]) {
   white-space: nowrap;
 }
 
+.markdown-body :is(p, h1, h2, h3, h4, h5, h6):has(math),
+.markdown-body :is(ul, ol):has(> li > math, > li > :not(ul, ol, p) > math),
+.footnotes li:has(math) {
+  overflow: auto hidden;
+}
+
 mtext .math-core-sans-serif-font {
   font-family: sans-serif;
 }
