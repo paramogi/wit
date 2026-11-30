@@ -592,6 +592,36 @@ main {
   border-top-right-radius: 0;
 }
 
+.file-sizes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+.fs-layer {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: 1 / 1;
+  align-content: flex-start;
+  min-width: 0;
+  height: calc(1lh + 0.3rem + 2px);
+  row-gap: 2rem;
+  overflow: hidden;
+  font-size: var(--text-sm);
+}
+
+.fs-strut {
+  width: 0;
+  height: 100%;
+}
+
+.fs-layer > .file-size {
+  flex: none;
+  box-sizing: border-box;
+  height: 100%;
+  white-space: nowrap;
+}
+
 .view-switch {
   position: sticky;
   top: 0;
@@ -621,6 +651,10 @@ main {
 
 .action-code .view-switch + .file-head {
   view-timeline-inset: var(--bar-h) 0px;
+}
+
+.view-switch + .file-head > .file-sizes {
+  margin-right: 0.3rem;
 }
 
 .view-switch > :first-child {

@@ -947,21 +947,36 @@ fn write_file_head(body: &mut String, entry: &TreeEntry, content: &[u8], views: 
 ",
         );
     }
-    let lines = entry
-        .lines
-        .map(|n| {
-            let s = if n == 1 { "" } else { "s" };
-            format!("<span>{n} line{s}</span>\n")
-        })
-        .unwrap_or_default();
+    let mut details = Vec::new();
+    if let Some(n) = entry.lines {
+        let s = if n == 1 { "" } else { "s" };
+        details.push(format!("<span>{n} line{s}</span>\n"));
+    }
     let bytes = entry.bytes.map(format_bytes).unwrap_or_default();
-    let pixels = image_type(&entry.name)
-        .and_then(|mime| image_size(mime, content))
-        .map(|(width, height)| format!("<span>{width}x{height}px</span>\n"))
-        .unwrap_or_default();
-    body.push_str(&format!(
-        "<div class=\"flex items-center file-head\">\n<div class=\"flex gap file-size\">\n{lines}<span>{bytes}</span>\n{pixels}</div>\n</div>\n"
-    ));
+    details.push(format!("<span>{bytes}</span>\n"));
+    if let Some((width, height)) =
+        image_type(&entry.name).and_then(|mime| image_size(mime, content))
+    {
+        details.push(format!("<span>{width}x{height}px</span>\n"));
+    }
+    body.push_str("<div class=\"flex items-center file-head\">\n<div class=\"file-sizes\">\n");
+    for shown in 1..=details.len() {
+        let hidden = if shown < details.len() {
+            " aria-hidden=\"true\""
+        } else {
+            ""
+        };
+        let strut = if shown > 1 {
+            "<span class=\"fs-strut\"></span>\n"
+        } else {
+            ""
+        };
+        body.push_str(&format!(
+            "<div class=\"fs-layer\"{hidden}>\n{strut}<div class=\"flex gap file-size\">\n{}</div>\n</div>\n",
+            details[..shown].concat()
+        ));
+    }
+    body.push_str("</div>\n</div>\n");
 }
 
 fn page_href(page: usize, to: usize) -> String {
