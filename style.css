@@ -1299,13 +1299,19 @@ main {
 }
 
 .footnotes {
+  padding-top: 1rem;
   border-top: 1px solid var(--line);
   font-size: var(--text-sm);
 }
 
 .footnotes ol {
+  margin-bottom: 0;
   padding-left: 0;
   list-style-position: inside;
+}
+
+.footnotes li:last-child > :last-child {
+  margin-bottom: 0;
 }
 
 .footnotes li > p:first-child {
