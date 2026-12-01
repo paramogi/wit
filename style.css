@@ -2521,9 +2521,17 @@ mtr > mtd:last-child {
     cursor: pointer;
   }
 
+  .nav-btn:not(:has(+ :popover-open)) svg:last-child,
+  .nav-btn:has(+ :popover-open) svg:first-of-type {
+    display: none;
+  }
+
   .nav-menu.ref-menu-list {
     min-width: 13rem;
-    position-area: bottom span-left;
+    position-try-fallbacks:
+      flip-inline,
+      flip-block,
+      flip-block flip-inline;
   }
 
   .nav-menu.ref-menu-list a {

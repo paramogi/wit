@@ -397,11 +397,12 @@ fn wrap_page(title: &str, nav: Option<&RepoNav>, body: &str) -> String {
             header.push_str(&format!(
                 "\
 <span class=\"nav-only\">/</span>\n\
-<button type=\"button\" class=\"nav-btn\" popovertarget=\"nav-menu\">{}{}</button>\n\
+<button type=\"button\" class=\"nav-btn\" popovertarget=\"nav-menu\">{}{}{}</button>\n\
 <div class=\"ref-menu-list nav-menu\" id=\"nav-menu\" popover>\n{items}</div>\n\
 ",
                 nav.tab.label(),
-                icon("chevron-down")
+                icon("chevron-down"),
+                icon("chevron-up")
             ));
             if !docs.is_empty() {
                 header.push_str(&format!(
