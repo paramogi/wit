@@ -305,12 +305,13 @@ path {
 
 a {
   text-decoration: none;
+  text-decoration-thickness: 1px;
   color: var(--link, var(--fg));
 }
 
 a:hover {
   color: var(--fg);
-  text-decoration: underline;
+  text-decoration-line: underline;
 }
 
 a,
@@ -1002,9 +1003,11 @@ main {
   z-index: 1;
 }
 
-.row:hover:not(:has(:is(a:not(.row-link), .ref-more):hover)) :is(.row-link, .commit-summary) {
+.row:hover:not(:has(:is(a:not(.row-link), .ref-more):hover)) .row-link {
   --link: var(--fg);
-  text-decoration: underline;
+  --dot: var(--fg);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
 }
 
 .commit-row {
@@ -1360,6 +1363,10 @@ pre.chroma[style] .cl {
   grid-column: 1;
 }
 
+.commit-parent a {
+  --link: var(--muted);
+}
+
 .commit-parent {
   display: grid;
   align-self: end;
@@ -1390,7 +1397,6 @@ pre.chroma[style] .cl {
 
 .commit-title > .commit-id {
   white-space: nowrap;
-  font-size: var(--text-sm);
   font-weight: 400;
   color: var(--muted);
 }
@@ -1854,18 +1860,12 @@ pre.chroma[style] .cl {
   background-color: var(--active);
 }
 
-.last-commit > .short-id + .tree-commit {
-  margin-left: -0.65rem;
-  color: var(--fg);
+.last-commit > .tree-commit {
   --link: var(--fg);
 }
 
-.last-commit > .short-id + .tree-commit a {
+.last-commit .commit-link {
   font-weight: 500;
-}
-
-.last-commit:hover > .short-id {
-  text-decoration: underline var(--fg);
 }
 
 .up-row .tree-path a {
@@ -1899,8 +1899,8 @@ pre.chroma[style] .cl {
 @media screen and (min-width: 1000px) {
   .action-commits .commit-row {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) 10rem 6.5rem 12rem;
-    grid-template-areas: "id summary author time stat";
+    grid-template-columns: minmax(0, 1fr) 10rem 6.5rem 12rem;
+    grid-template-areas: "summary author time stat";
     column-gap: 1rem;
     align-items: center;
     padding-top: 0.55rem;
@@ -1910,6 +1910,10 @@ pre.chroma[style] .cl {
   .action-commits .commit-row > div,
   .action-commits .commit-row .commit-by {
     display: contents;
+  }
+
+  .action-commits .commit-row > div > .commit-id {
+    display: none;
   }
 
   .action-commits .commit-row .commit-by > :first-child {
@@ -1928,25 +1932,13 @@ pre.chroma[style] .cl {
     grid-area: stat;
   }
 
-  .action-commits .commit-row .commit-id {
-    grid-area: id;
-    text-underline-offset: 0.3em;
-  }
-
   .action-commits .commit-row > .commit-line {
     display: flex;
     grid-area: summary;
-    margin-left: -1rem;
   }
 
-  .action-commits .commit-row .commit-summary {
-    align-items: baseline;
-  }
-
-  .action-commits .commit-row .commit-summary::before {
-    content: "\a0\b7\a0";
-    font-size: var(--text-xs);
-    color: var(--muted);
+  .action-commits .commit-row .commit-link > :not(.truncate) {
+    display: revert;
   }
 
   .action-commits .commit-row .commit-by::before {
@@ -2203,12 +2195,43 @@ a.brand,
 .commit-by::before,
 .short-id::after,
 .rel-title::before,
-.commit-title > .commit-id::after {
+.commit-title > .commit-id::after,
+.dot::before {
   content: "\a0\b7\a0";
 }
 
 .commit-by {
   margin-left: -0.65rem;
+}
+
+.commit-id {
+  font-size: var(--text-sm);
+}
+
+.commit-link {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.commit-link > svg {
+  flex-shrink: 0;
+  align-self: center;
+  margin-right: 0.3em;
+}
+
+.commit-link > :is(svg, .commit-id, .dot) {
+  color: var(--dot, var(--muted));
+}
+
+.commit-link > :is(.commit-id, .dot) {
+  flex-shrink: 0;
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+
+.commit-row .commit-link > :not(.truncate) {
+  display: none;
 }
 
 a:is(.commit-id, .release-id) {
@@ -2229,7 +2252,7 @@ a:is(.commit-id, .release-id) {
 .branch-row:has(> .tree-commit a:hover) > .tree-commit,
 .branch-row:has(> .tree-commit a:hover) .commit-id {
   --link: var(--fg);
-  text-decoration: underline var(--fg);
+  text-decoration: underline var(--fg) 1px;
 }
 
 .chips {

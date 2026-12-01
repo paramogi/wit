@@ -843,17 +843,22 @@ fn summary_cell(repo_root: &str, id: &str, summary: &str) -> String {
     )
 }
 
-fn commit_cells(repo_root: &str, id: &str, summary: &str, date: &DateTime<FixedOffset>) -> String {
-    let href = format!("{repo_root}commits/{id}");
+fn commit_link(href: &str, id: &str, summary: &str) -> String {
     let summary = escape_str(summary);
     format!(
+        "<a class=\"commit-link row-link\" href=\"{href}\" title=\"{summary}\">{}<span class=\"commit-id\">{}</span><span class=\"dot\"></span><span class=\"truncate\">{summary}</span></a>",
+        icon("git-commit"),
+        &id[..7]
+    )
+}
+
+fn commit_cells(repo_root: &str, id: &str, summary: &str, date: &DateTime<FixedOffset>) -> String {
+    format!(
         "\
-<div class=\"flex items-center tree-commit short-id\"><a href=\"{href}\" class=\"commit-id row-link\">{}{}</a></div>\n\
-<div class=\"flex flex-2 tree-commit\"><a class=\"truncate row-link\" href=\"{href}\" title=\"{summary}\">{summary}</a></div>\n\
+<div class=\"flex flex-2 tree-commit\">{}</div>\n\
 {}\
 ",
-        icon("git-commit"),
-        &id[..7],
+        commit_link(&format!("{repo_root}commits/{id}"), id, summary),
         date_cell(date)
     )
 }
@@ -1922,7 +1927,7 @@ fn write_commit_row(
 {stat}\
 </div>\n\
 <div class=\"flex items-center commit-line\">\n\
-<div class=\"flex commit-summary\"><a class=\"truncate row-link\" href=\"{href}\">{}</a></div>\n\
+<div class=\"flex commit-summary\">{}</div>\n\
 {labels}\
 </div>\n\
 </div>\n\
@@ -1930,7 +1935,7 @@ fn write_commit_row(
         icon("git-commit"),
         &commit.id[..7],
         escape_str(&commit.author_name),
-        escape_str(&commit.summary)
+        commit_link(&href, &commit.id, &commit.summary)
     ));
 }
 
