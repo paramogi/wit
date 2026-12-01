@@ -1,7 +1,7 @@
 use crate::markdown::{is_markdown, write_markdown};
 use crate::repo_info::{
-    CommitDiff, CommitInfo, Dir, FileChange, Line, RefInfo, RepoInfo, TreeEntry, archive_name,
-    join_path,
+    CommitDiff, CommitInfo, Dir, FileChange, Line, RefInfo, RefLog, RepoInfo, TreeEntry,
+    archive_name, join_path,
 };
 
 use chrono::{DateTime, FixedOffset};
@@ -57,7 +57,7 @@ const LONG_WORD: usize = 50;
 
 const BASE64_CHARS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
-const ICONS: [(&str, &str); 25] = [
+const ICONS: [(&str, &str); 26] = [
     ("book", include_str!("icons/book.svg")),
     ("law", include_str!("icons/law.svg")),
     ("file-directory", include_str!("icons/file-directory.svg")),
@@ -72,6 +72,7 @@ const ICONS: [(&str, &str); 25] = [
     ("git-commit", include_str!("icons/git-commit.svg")),
     ("tag", include_str!("icons/tag.svg")),
     ("release", include_str!("icons/release.svg")),
+    ("tree-view", include_str!("icons/tree-view.svg")),
     ("chevron-down", include_str!("icons/chevron-down.svg")),
     ("chevron-right", include_str!("icons/chevron-right.svg")),
     ("chevron-up", include_str!("icons/chevron-up.svg")),
@@ -660,28 +661,92 @@ fn write_side_list(body: &mut String, tab: Tab, rows: &str) {
     ));
 }
 
-pub fn gen_branches(repo: &RepoInfo, counts: &HashMap<String, usize>) -> String {
-    let (head, others): (Vec<&RefInfo>, Vec<&RefInfo>) = repo
-        .branches
-        .iter()
-        .partition(|git_ref| git_ref.dir == repo.head_dir);
-    let mut body = String::new();
-    write_refs(&mut body, "default branch", &head, counts);
-    if !others.is_empty() {
-        let heading = format!(
-            "other branches <span class=\"count\">{}</span>",
-            others.len()
-        );
-        write_refs(&mut body, &heading, &others, counts);
+pub fn gen_branches(
+    repo: &RepoInfo,
+    logs: &HashMap<String, RefLog>,
+    counts: &HashMap<String, usize>,
+) -> String {
+    let heading = format!(
+        "branches <span class=\"count\">{}</span>",
+        repo.branches.len()
+    );
+    let mut branches: Vec<&RefInfo> = repo.branches.iter().collect();
+    branches.sort_by_key(|git_ref| git_ref.dir != repo.head_dir);
+    let head = repo.head_dir.trim_start_matches("heads/");
+    let mut rows = String::new();
+    for (i, git_ref) in branches.iter().enumerate() {
+        let log = &logs[&git_ref.dir];
+        let caption = if log.new > 0 {
+            format!("not on {}", escape_str(head))
+        } else {
+            "newest commits".to_string()
+        };
+        let parts: Vec<String> = [("ahead", log.new), ("behind", log.behind)]
+            .iter()
+            .filter(|(_, n)| *n > 0)
+            .map(|(word, n)| format!("{n} commit{} {word}", plural(*n)))
+            .collect();
+        let meta = if i == 0 {
+            "default".to_string()
+        } else if parts.is_empty() {
+            "even".to_string()
+        } else {
+            parts.join(", ")
+        };
+        let links = fold_links(git_ref, counts[&git_ref.dir], "");
+        let body = fold_body(&caption, &links, log, "");
+        rows.push_str(&ref_fold(git_ref, &git_ref.summary, &meta, &body, i == 0));
     }
+    let mut body = String::new();
+    push_folds(&mut body, &heading, &rows);
     gen_refs(repo, Tab::Branches, &body)
 }
 
-pub fn gen_tags(repo: &RepoInfo, counts: &HashMap<String, usize>) -> String {
-    let tags: Vec<&RefInfo> = repo.tags.iter().collect();
-    let heading = format!("tags <span class=\"count\">{}</span>", tags.len());
+pub fn gen_tags(
+    repo: &RepoInfo,
+    logs: &HashMap<String, RefLog>,
+    counts: &HashMap<String, usize>,
+) -> String {
+    let heading = format!("tags <span class=\"count\">{}</span>", repo.tags.len());
+    let mut rows = String::new();
+    for (i, git_ref) in repo.tags.iter().enumerate() {
+        let log = &logs[&git_ref.dir];
+        let caption = match &log.since {
+            Some(older) => format!("{} since {}", commit_noun(log.new), escape_str(older)),
+            None => format!("{} in all", commit_noun(log.new)),
+        };
+        let release = repo.releases.iter().position(|r| r.tag == git_ref.name);
+        let files = release.map_or(String::new(), |n| {
+            let files = repo.releases[n].files.len() + ARCHIVE_FORMATS.len();
+            format!(
+                "<a class=\"flex items-center release-id\" href=\"../{}#release-{}\">{}<span>{files} file{}</span></a>",
+                Tab::Releases.href(""),
+                n + 1,
+                icon("release"),
+                if files == 1 { "" } else { "s" }
+            )
+        });
+        let links = fold_links(git_ref, counts[&git_ref.dir], &files);
+        let note = if git_ref.title.is_empty() {
+            &git_ref.summary
+        } else {
+            &git_ref.title
+        };
+        let meta = format!("{} new commit{}", log.new, plural(log.new));
+        let more = if log.new > log.shown.len() {
+            format!(
+                "<p class=\"f-top\"><a href=\"../{}\">and {} more</a></p>\n",
+                Tab::Commits.href(&git_ref.dir),
+                log.new - log.shown.len()
+            )
+        } else {
+            String::new()
+        };
+        let body = fold_body(&caption, &links, log, &more);
+        rows.push_str(&ref_fold(git_ref, note, &meta, &body, i == 0));
+    }
     let mut body = String::new();
-    write_refs(&mut body, &heading, &tags, counts);
+    push_folds(&mut body, &heading, &rows);
     gen_refs(repo, Tab::Tags, &body)
 }
 
@@ -697,40 +762,65 @@ fn gen_refs(repo: &RepoInfo, tab: Tab, body: &str) -> String {
     wrap_page(&repo.name, Some(&nav), body)
 }
 
-fn write_refs(
-    body: &mut String,
-    heading: &str,
-    refs: &[&RefInfo],
-    counts: &HashMap<String, usize>,
-) {
-    if refs.is_empty() {
-        return;
-    }
+fn plural(n: usize) -> &'static str {
+    if n == 1 { "" } else { "s" }
+}
+
+fn commit_noun(n: usize) -> String {
+    format!("{n} commit{}", plural(n))
+}
+
+fn push_folds(body: &mut String, heading: &str, rows: &str) {
     body.push_str(&format!(
-        "<header class=\"subtitle\"><h2>{heading}</h2></header>\n<div class=\"box mt-0 p-0\">\n"
+        "<header class=\"subtitle\"><h2>{heading}</h2></header>\n<div class=\"box mt-0 p-0 f-list\">\n{rows}</div>\n"
     ));
-    for git_ref in refs {
-        body.push_str(&format!(
-            "\
-<div class=\"flex items-center gap-2 px row tree-row border-b branch-row\">\n\
-<div class=\"flex-1 flex items-center gap branch-name\">{}<a class=\"truncate row-link\" href=\"../{}\">{}</a></div>\n\
-<div class=\"tree-commit short-id branch-sha\">{}</div>\n\
-{}\
-{}\
-<a class=\"branch-log\" href=\"../{}\">{}</a>\n\
-</div>\n\
+}
+
+fn fold_links(git_ref: &RefInfo, commits: usize, extra: &str) -> String {
+    format!(
+        "<a class=\"flex items-center\" href=\"../{}\">{}<span>browse tree</span></a><a class=\"flex items-center\" href=\"../{}\">{}<span>{}</span></a>{extra}",
+        Tab::Tree.href(&git_ref.dir),
+        icon("tree-view"),
+        Tab::Commits.href(&git_ref.dir),
+        icon("git-commit"),
+        commit_count(commits)
+    )
+}
+
+fn fold_body(caption: &str, links: &str, log: &RefLog, more: &str) -> String {
+    let commits: String = log
+        .shown
+        .iter()
+        .map(|commit| {
+            let href = format!("../commits/{}", commit.id);
+            format!(
+                "<li class=\"row\">{}</li>\n",
+                commit_link(&href, &commit.id, &commit.summary)
+            )
+        })
+        .collect();
+    format!(
+        "\
+<div class=\"f-top\"><span>{caption}</span><span class=\"f-links\">{links}</span></div>\n\
+<ol class=\"f-commits\">\n{commits}</ol>\n{more}\
+"
+    )
+}
+
+fn ref_fold(git_ref: &RefInfo, note: &str, meta: &str, body: &str, open: bool) -> String {
+    format!(
+        "\
+<details class=\"f-item\"{}><summary class=\"f-row\"><span class=\"f-chevron\">{}{}</span><span class=\"flex items-center branch-name f-ref\">{}<span class=\"truncate\">{}</span></span><span class=\"f-sub\"><span class=\"f-note truncate\">{}</span><span class=\"f-meta\">{meta}</span></span><span class=\"f-date\">{}</span></summary>\n\
+<div class=\"f-body\">\n{body}</div></details>\n\
 ",
-            ref_icon(git_ref),
-            Tab::Tree.href(&git_ref.dir),
-            escape_str(&git_ref.name),
-            short_id("../", &git_ref.id),
-            summary_cell("../", &git_ref.id, &git_ref.summary),
-            date_cell(&git_ref.date),
-            Tab::Commits.href(&git_ref.dir),
-            commit_count(counts[&git_ref.dir])
-        ));
-    }
-    body.push_str("</div>\n");
+        if open { " open" } else { "" },
+        icon("chevron-right"),
+        icon("chevron-down"),
+        ref_icon(git_ref),
+        escape_str(&git_ref.name),
+        escape_str(note),
+        git_ref.date.format(DATE)
+    )
 }
 
 pub fn gen_releases(repo: &RepoInfo, sums: &[Vec<(usize, String)>]) -> String {

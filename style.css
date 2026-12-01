@@ -936,7 +936,6 @@ main {
 .tree-commit,
 .tree-date,
 .rel-size,
-.branch-log,
 .ref-bar-commits,
 .rel-sum,
 .summary-meta-key,
@@ -1656,10 +1655,6 @@ pre.chroma[style] .cl {
     display: flex;
   }
 
-  .branch-row .branch-sha::after {
-    content: none;
-  }
-
   .row.rel-file {
     display: grid;
     grid-template-columns: minmax(0, 1fr) max-content;
@@ -2024,21 +2019,217 @@ header.subtitle h2 .count {
   color: var(--muted);
 }
 
-.action-branches header.subtitle ~ header.subtitle {
-  margin-top: 1.5rem;
+.f-list {
+  --col-gap: 1.1rem;
+  display: grid;
+  overflow: clip;
+  grid-template-columns: max-content fit-content(20rem) minmax(0, 1fr) max-content max-content;
 }
 
+.f-list,
+.f-item,
+.f-row {
+  column-gap: var(--col-gap);
+}
 
-.branch-sha {
-  display: flex;
+.f-item,
+.f-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
+.f-item {
+  --fold: var(--stripe);
+  min-width: 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.f-item:last-child {
+  border-bottom: 0;
+}
+
+.f-item::details-content {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.f-row {
   align-items: center;
-  flex-shrink: 0;
+  padding: 0.6rem 0.75rem;
+  list-style: none;
+  cursor: pointer;
 }
 
-.branch-log {
-  flex-shrink: 0;
-  width: 6.5rem;
+.f-row::-webkit-details-marker {
+  display: none;
+}
+
+.f-row:hover {
+  background-color: var(--hover);
+}
+
+.f-item[open] > .f-row:hover {
+  background-color: var(--surface);
+}
+
+.f-chevron svg {
+  display: block;
+  color: var(--muted);
+}
+
+.f-item:not([open]) .f-chevron svg:last-child,
+.f-item[open] .f-chevron svg:first-child {
+  display: none;
+}
+
+.f-ref {
+  gap: 0.5rem;
+}
+
+.f-item[open] .f-ref {
+  font-weight: 800;
+}
+
+.f-sub {
+  display: contents;
+}
+
+.f-note,
+.f-meta,
+.f-date {
+  font-size: var(--text-sm);
+  color: var(--muted);
+  --link: var(--muted);
+}
+
+.f-meta,
+.f-date {
+  white-space: nowrap;
   text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.f-body {
+  --indent: calc(0.75rem + 16px + var(--col-gap));
+  --surface: var(--fold);
+  --stripe: color-mix(in srgb, var(--fold) 96%, var(--fg));
+  --code: color-mix(in srgb, var(--fold) 92%, var(--fg));
+  --hover: color-mix(in srgb, var(--fold) 92%, var(--fg));
+  --line-soft: color-mix(in srgb, var(--fold) 90%, var(--fg));
+  border-top: 1px solid var(--line);
+  background-color: var(--fold);
+}
+
+.f-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem 1.5rem;
+  margin: 0;
+  padding: 0.4rem 0.75rem 0.15rem var(--indent);
+  font-size: var(--text-xs);
+  color: var(--muted);
+  --link: var(--muted);
+}
+
+.f-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.5rem;
+  font-size: var(--text-sm);
+}
+
+.f-links a {
+  gap: 0.35rem;
+}
+
+.f-links a svg {
+  margin: 0;
+  color: var(--muted);
+}
+
+.f-commits {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.f-commits:last-child {
+  padding-bottom: 0.4rem;
+}
+
+.f-commits li {
+  min-width: 0;
+  padding: 0.2rem 0.75rem 0.2rem var(--indent);
+  font-size: var(--text-sm);
+}
+
+.f-commits .commit-link {
+  font-weight: 500;
+}
+
+@media only screen and (max-width: 700px) {
+  .f-list {
+    --col-gap: 0.65rem;
+    grid-template-columns: max-content minmax(0, 1fr) max-content;
+  }
+
+  .f-row {
+    row-gap: 0.15rem;
+  }
+
+  .f-chevron {
+    grid-area: 1 / 1;
+  }
+
+  .f-ref {
+    grid-area: 1 / 2;
+  }
+
+  .f-date {
+    grid-area: 1 / 3;
+  }
+
+  .f-sub {
+    display: flex;
+    grid-area: 2 / 2 / auto / -1;
+    gap: var(--col-gap);
+  }
+
+  .f-note {
+    flex: 1;
+  }
+
+  .f-meta {
+    flex-shrink: 0;
+  }
+
+  .f-body {
+    --indent: 0.75rem;
+  }
+
+  .f-top {
+    flex-wrap: wrap-reverse;
+  }
+
+  .f-links {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+
+  .f-top a {
+    padding-block: 0.5rem;
+  }
+
+  .f-commits + .f-top {
+    padding-top: 0;
+  }
+
+  .f-commits li {
+    padding-block: 0.45rem;
+  }
 }
 
 .topbar {
@@ -2245,16 +2436,6 @@ a:is(.commit-id, .release-id) {
   margin-right: 0.3em;
 }
 
-.branch-sha + .tree-commit {
-  margin-left: -1.3rem;
-}
-
-.branch-row:has(> .tree-commit a:hover) > .tree-commit,
-.branch-row:has(> .tree-commit a:hover) .commit-id {
-  --link: var(--fg);
-  text-decoration: underline var(--fg) 1px;
-}
-
 .chips {
   display: flex;
   flex: 1 1 0;
@@ -2330,25 +2511,6 @@ a:is(.commit-id, .release-id) {
 @media only screen and (max-width: 600px) {
   a.brand[aria-current] {
     font-size: var(--text-xl);
-  }
-
-  .branch-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) max-content;
-    gap: 0.15rem 0.65rem;
-  }
-
-  .branch-row .branch-sha {
-    margin-left: calc(16px + 0.65rem);
-  }
-
-  .branch-row .tree-date {
-    grid-area: 1 / 2;
-    justify-self: end;
-  }
-
-  .branch-row .branch-log {
-    grid-area: 2 / 2;
   }
 
   .log-day {

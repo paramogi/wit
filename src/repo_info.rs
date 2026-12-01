@@ -15,6 +15,10 @@ use std::{
 
 const NO_MESSAGE: &str = "(no message)";
 
+pub const NEWEST_COMMITS: usize = 5;
+
+pub const RANGE_COMMITS: usize = 8;
+
 const GIT_DESCRIPTION: &str =
     "Unnamed repository; edit this file 'description' to name the repository.";
 
@@ -97,8 +101,16 @@ pub struct RefInfo {
     pub time: i64,
     pub date: DateTime<FixedOffset>,
     pub summary: String,
+    pub title: String,
     pub dirs: BTreeMap<String, Dir>,
     pub submodules: Vec<(String, String)>,
+}
+
+pub struct RefLog {
+    pub new: usize,
+    pub behind: usize,
+    pub since: Option<String>,
+    pub shown: Vec<CommitInfo>,
 }
 
 impl RefInfo {
@@ -177,6 +189,62 @@ impl RepoInfo {
 
     pub fn read_commits(&self, rev: &mut Revwalk, id: &str) -> Result<Vec<CommitInfo>> {
         walk(&self.git, rev, Oid::from_str(id)?)
+    }
+
+    pub fn read_logs(&self, rev: &mut Revwalk) -> Result<HashMap<String, RefLog>> {
+        let head = self.branches.iter().find(|b| b.dir == self.head_dir);
+        let mut logs = HashMap::new();
+        for branch in &self.branches {
+            let log = match head {
+                Some(head) if head.dir != branch.dir => {
+                    let (new, shown) =
+                        range(&self.git, rev, &branch.id, Some(&head.id), RANGE_COMMITS)?;
+                    let (behind, _) = range(&self.git, rev, &head.id, Some(&branch.id), 0)?;
+                    if new > 0 {
+                        RefLog {
+                            new,
+                            behind,
+                            since: None,
+                            shown,
+                        }
+                    } else {
+                        let (_, shown) = range(&self.git, rev, &branch.id, None, NEWEST_COMMITS)?;
+                        RefLog {
+                            new,
+                            behind,
+                            since: None,
+                            shown,
+                        }
+                    }
+                }
+                _ => {
+                    let (_, shown) = range(&self.git, rev, &branch.id, None, NEWEST_COMMITS)?;
+                    RefLog {
+                        new: 0,
+                        behind: 0,
+                        since: None,
+                        shown,
+                    }
+                }
+            };
+            logs.insert(branch.dir.clone(), log);
+        }
+        for (i, tag) in self.tags.iter().enumerate() {
+            let older = self.tags[i + 1..].iter().find(|t| t.id != tag.id);
+            let hide = older.map(|t| t.id.as_str());
+            let (new, shown) = range(&self.git, rev, &tag.id, hide, RANGE_COMMITS)?;
+            let since = older.map(|t| t.name.clone());
+            logs.insert(
+                tag.dir.clone(),
+                RefLog {
+                    new,
+                    behind: 0,
+                    since,
+                    shown,
+                },
+            );
+        }
+        Ok(logs)
     }
 
     pub fn read_diff(&self, id: &str) -> Result<CommitDiff> {
@@ -298,12 +366,18 @@ fn handle_tags(repo: &Repository) -> Result<Vec<RefInfo>> {
         let Ok(commit) = tag_ref.peel_to_commit() else {
             continue;
         };
-        let tagger_time = tag_ref
-            .peel_to_tag()
-            .ok()
+        let annotated = tag_ref.peel_to_tag().ok();
+        let tagger_time = annotated
+            .as_ref()
             .and_then(|tag| tag.tagger().map(|sig| sig.when()));
         let time = tagger_time.unwrap_or(commit.committer().when());
-        tags.push(ref_info(repo, "tags", name, &commit, time)?);
+        let mut tag = ref_info(repo, "tags", name, &commit, time)?;
+        let message = tag_message(annotated.as_ref());
+        let title = message.split('\n').next().unwrap_or_default().trim();
+        if title != name {
+            tag.title = title.to_string();
+        }
+        tags.push(tag);
     }
     tags.sort_by(|a, b| b.date.cmp(&a.date).then_with(|| a.name.cmp(&b.name)));
     Ok(tags)
@@ -323,6 +397,7 @@ fn ref_info(
         time: time.seconds(),
         date: commit_date(commit)?,
         summary: commit_summary(commit),
+        title: String::new(),
         dirs: read_dirs(repo, commit)?,
         submodules: read_gitmodules(repo, commit)?,
     })
@@ -441,6 +516,30 @@ fn walk(repo: &Repository, rev: &mut Revwalk, start: Oid) -> Result<Vec<CommitIn
     Ok(commit_list)
 }
 
+fn range(
+    repo: &Repository,
+    rev: &mut Revwalk,
+    id: &str,
+    hide: Option<&str>,
+    limit: usize,
+) -> Result<(usize, Vec<CommitInfo>)> {
+    rev.reset()?;
+    rev.set_sorting(Sort::TOPOLOGICAL | Sort::TIME)?;
+    rev.push(Oid::from_str(id)?)?;
+    if let Some(hide) = hide {
+        rev.hide(Oid::from_str(hide)?)?;
+    }
+    let mut total = 0;
+    let mut shown = Vec::new();
+    for oid in rev.by_ref() {
+        if shown.len() < limit {
+            shown.push(commit_info(&repo.find_commit(oid?)?)?);
+        }
+        total += 1;
+    }
+    Ok((total, shown))
+}
+
 fn commit_info(commit: &Commit) -> Result<CommitInfo> {
     let author = commit.author();
     let committer = commit.committer();
@@ -477,6 +576,12 @@ fn to_date(time: git2::Time) -> Option<DateTime<FixedOffset>> {
     let offset = FixedOffset::east_opt(time.offset_minutes() * 60)?;
     let date = DateTime::from_timestamp(time.seconds(), 0)?;
     Some(date.with_timezone(&offset))
+}
+
+fn tag_message(tag: Option<&git2::Tag>) -> String {
+    tag.and_then(|t| t.message_bytes())
+        .map(|m| String::from_utf8_lossy(m).trim().to_string())
+        .unwrap_or_default()
 }
 
 fn read_releases(repo: &Repository, path: &str, tags: &[RefInfo]) -> Result<Vec<Release>> {
@@ -522,14 +627,8 @@ fn read_releases(repo: &Repository, path: &str, tags: &[RefInfo]) -> Result<Vec<
         files.sort();
         let tag_ref = repo.find_reference(&format!("refs/tags/{}", tag.name))?;
         let annotated = tag_ref.peel_to_tag().ok();
-        let message = annotated
-            .as_ref()
-            .and_then(|t| t.message_bytes())
-            .map(|m| String::from_utf8_lossy(m).trim().to_string())
-            .unwrap_or_default();
-        let (title, notes) = message.split_once('\n').unwrap_or((&message, ""));
-        let title = Some(title.trim()).filter(|title| *title != tag.name);
-        let title = title.unwrap_or_default().to_string();
+        let message = tag_message(annotated.as_ref());
+        let notes = message.split_once('\n').map_or("", |(_, notes)| notes);
         let notes = notes.trim().to_string();
         let date = annotated
             .as_ref()
@@ -539,7 +638,7 @@ fn read_releases(repo: &Repository, path: &str, tags: &[RefInfo]) -> Result<Vec<
         releases.push(Release {
             tag: tag.name.clone(),
             date,
-            title,
+            title: tag.title.clone(),
             notes,
             dir,
             files,

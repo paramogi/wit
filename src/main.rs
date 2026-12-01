@@ -246,6 +246,7 @@ fn write_repo(repo: &RepoInfo, repo_dir: &Path) -> Result<()> {
     let mut changes = HashMap::new();
     let mut counts = HashMap::new();
     let mut rev = repo.git.revwalk()?;
+    let logs = repo.read_logs(&mut rev)?;
     for git_ref in head_first {
         let commits = repo.read_commits(&mut rev, &git_ref.id)?;
         counts.insert(git_ref.dir.clone(), commits.len());
@@ -306,12 +307,12 @@ fn write_repo(repo: &RepoInfo, repo_dir: &Path) -> Result<()> {
     }
     write_file(
         &repo_dir.join("branches").join("index.html"),
-        &gen_branches(repo, &counts),
+        &gen_branches(repo, &logs, &counts),
     )?;
     if !repo.tags.is_empty() {
         write_file(
             &repo_dir.join("tags").join("index.html"),
-            &gen_tags(repo, &counts),
+            &gen_tags(repo, &logs, &counts),
         )?;
     }
     let head_last = last_changes(&repo.commit_list, &changes);
