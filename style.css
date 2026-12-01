@@ -49,10 +49,6 @@
   --muted: #5f636b;
   --hover: #f4f4f1;
   --active: #e7e7e3;
-  --active-hover: #dcdcd7;
-  --current: #24262b;
-  --current-fg: #ffffff;
-  --current-hover: #3a3d44;
   --green: #1e7a3c;
   --red: #b42318;
   --orange: #a35a00;
@@ -91,10 +87,6 @@
     --muted: #a4a7ae;
     --hover: #2c2e33;
     --active: #383a40;
-    --active-hover: #43464c;
-    --current: #e8e8e4;
-    --current-fg: #1c1d20;
-    --current-hover: #cfd0cb;
     --green: #6fc483;
     --red: #f2877c;
     --orange: #e3a457;
@@ -329,6 +321,7 @@ a:hover {
 a,
 .buttons label,
 .ref-btn,
+.nav-btn,
 .row {
   transition:
     background-color 0.12s,
@@ -362,7 +355,7 @@ a.brand[aria-current] {
   font-size: var(--text-2xl);
 }
 
-:is(a.brand, #site_path a):hover {
+a.brand:hover {
   text-decoration: none;
 }
 
@@ -561,18 +554,8 @@ main {
 }
 
 .buttons [aria-current] {
-  color: var(--current-fg);
-  background-color: var(--current);
-  border-color: var(--current);
-}
-
-.buttons > :has(+ [aria-current]) {
-  border-right-color: var(--current);
-}
-
-.buttons a[aria-current]:hover {
-  color: var(--current-fg);
-  background-color: var(--current-hover);
+  font-weight: 800;
+  background-color: var(--active);
 }
 
 .buttons > :first-child {
@@ -825,11 +808,6 @@ main {
 #view-source:checked ~ .view-switch [for="view-source"],
 #view-rendered:checked ~ .view-switch [for="view-rendered"] {
   background-color: var(--active);
-  font-weight: 600;
-}
-
-#ref-branches:checked ~ .ref-kinds [for="ref-branches"],
-#ref-tags:checked ~ .ref-kinds [for="ref-tags"] {
   font-weight: 800;
 }
 
@@ -839,13 +817,6 @@ main {
 #view-rendered:focus-visible ~ .view-switch [for="view-rendered"] {
   outline: 2px solid var(--muted);
   outline-offset: -2px;
-}
-
-#ref-branches:checked ~ .ref-kinds [for="ref-branches"]:hover,
-#ref-tags:checked ~ .ref-kinds [for="ref-tags"]:hover,
-#view-source:checked ~ .view-switch [for="view-source"]:hover,
-#view-rendered:checked ~ .view-switch [for="view-rendered"]:hover {
-  background-color: var(--active-hover);
 }
 
 .file-size,
@@ -889,11 +860,6 @@ main {
   font-weight: 800;
   color: var(--fg);
   background-color: var(--active);
-}
-
-.ref-menu-list a[aria-current]:hover {
-  color: var(--fg);
-  background-color: var(--active-hover);
 }
 
 .ref-menu-list a svg {
@@ -1275,6 +1241,14 @@ main {
   padding: 0.2em 0.4em;
 }
 
+.markdown-body blockquote :is(code, pre) {
+  background-color: color-mix(in srgb, var(--fg) 7%, transparent);
+}
+
+.markdown-body blockquote pre > code {
+  background-color: transparent;
+}
+
 .markdown-body li:has(> input[type="checkbox"]) {
   list-style-type: none;
 }
@@ -1328,6 +1302,10 @@ main {
   text-decoration: none;
 }
 
+.chroma .ln:hover {
+  color: var(--fg);
+}
+
 .chroma .ln:focus-visible {
   outline-offset: -2px;
 }
@@ -1355,7 +1333,7 @@ pre.chroma[style] .cl {
 
 .chroma .ln:target {
   color: var(--fg);
-  font-weight: 700;
+  font-weight: 800;
   background-color: var(--target);
 }
 
@@ -1877,6 +1855,10 @@ pre.chroma[style] .cl {
   background-color: var(--stripe);
 }
 
+.last-commit:hover {
+  background-color: var(--active);
+}
+
 .last-commit > .short-id + .tree-commit {
   margin-left: -0.65rem;
   color: var(--fg);
@@ -2121,13 +2103,13 @@ header.subtitle h2 .count {
   color: var(--muted);
 }
 
-.doc-link:hover,
+.doc-link[aria-current]:hover,
 .tab:hover {
   text-decoration: none;
 }
 
 .doc-link[aria-current] {
-  font-weight: 600;
+  font-weight: 800;
   color: var(--fg);
 }
 
@@ -2539,6 +2521,14 @@ mtr > mtd:last-child {
     display: none;
   }
 
+  .nav-btn:hover {
+    background: var(--hover);
+  }
+
+  .nav-btn:has(+ :popover-open) {
+    background: var(--active);
+  }
+
   .nav-menu.ref-menu-list {
     min-width: 13rem;
     position-try-fallbacks:
@@ -2614,7 +2604,11 @@ mtr > mtd:last-child {
 
   .nav-icons a[aria-current] {
     --link: var(--fg);
-    font-weight: 600;
+    font-weight: 800;
+  }
+
+  .nav-icons a[aria-current]:hover {
+    text-decoration: none;
   }
 
   .nav-icons a[aria-current] > svg {
