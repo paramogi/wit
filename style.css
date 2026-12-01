@@ -220,7 +220,12 @@ code svg {
   height: 16px;
   margin-right: 0.3em;
   vertical-align: -0.25em;
+  translate: 0 0.5px;
   color: var(--muted);
+}
+
+:is(code, .ref-btn) svg:has(use[href="#icon.git-branch"]) {
+  translate: 0 1px;
 }
 
 .ref-menu {
@@ -259,7 +264,8 @@ label {
 .ref-more > .ref-btn {
   display: block;
   margin: 0;
-  padding: 0.025rem 0.3rem;
+  height: calc(1.35rem + 2px);
+  padding: 0 0.45rem;
   font-size: var(--text-xs);
   color: var(--fg);
 }
@@ -2250,6 +2256,7 @@ a:is(.commit-id, .release-id) {
   justify-content: flex-end;
   min-width: 0;
   height: calc(1.35rem + 2px);
+  row-gap: 1rem;
   overflow: hidden;
 }
 
