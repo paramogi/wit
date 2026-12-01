@@ -220,6 +220,15 @@ code svg {
   translate: 0 1px;
 }
 
+svg:has(use[href="#icon.chevron-up"]) {
+  translate: 0 1px;
+}
+
+svg:has(use[href="#icon.chevron-right"]),
+svg:has(use[href="#icon.chevron-left"]) {
+  translate: 0 0.5px;
+}
+
 .ref-menu {
   position: relative;
 }
