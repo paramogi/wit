@@ -833,10 +833,7 @@ pub fn gen_releases(repo: &RepoInfo, sums: &[Vec<(usize, String)>]) -> String {
         commits: repo.commit_list.len(),
     };
 
-    let mut body = format!(
-        "<header class=\"subtitle\"><h2>releases <span class=\"count\">{}</span></h2></header>\n",
-        repo.releases.len()
-    );
+    let mut rows = String::new();
     for (n, (release, sums)) in repo.releases.iter().zip(sums).enumerate() {
         let Some(tag) = repo.tags.iter().find(|t| t.name == release.tag) else {
             continue;
@@ -850,47 +847,27 @@ pub fn gen_releases(repo: &RepoInfo, sums: &[Vec<(usize, String)>]) -> String {
                 format!("<span class=\"rel-title\">{title}</span>"),
             )
         };
-        body.push_str(&format!(
-            "\
-<section id=\"release-{}\" class=\"box mt-0 p-0 rel\">\n\
-<div class=\"flex items-center gap-2 px border-b rel-head\">\n\
-<div class=\"flex-1 flex items-center gap rel-name\">{}<a class=\"truncate\" href=\"../{}\"{hover}>{}{title}</a></div>\n\
-<div class=\"ml-auto flex items-center\">\n\
-<div class=\"flex items-center tree-commit short-id\">{}</div>\n\
-{}\
-</div>\n\
-</div>\n\
-",
-            n + 1,
-            icon("release"),
-            Tab::Tree.href(&format!("tags/{}", release.tag)),
-            escape_str(&release.tag),
-            short_id("../", &tag.id),
-            date_cell(&release.date)
-        ));
-        if !release.notes.is_empty() {
-            let notes = release.notes.as_bytes();
-            write_markdown(
-                &mut body,
-                "markdown-body border-b",
-                repo,
-                tag,
-                "",
-                "../",
-                notes,
-            );
-        }
+        let downloads = sums.len();
+        let links = format!(
+            "<a class=\"flex items-center\" href=\"../{}\">{}<span>browse tree</span></a>",
+            Tab::Tree.href(&tag.dir),
+            icon("tree-view")
+        );
+        let mut content = format!(
+            "<div class=\"f-top\"><span>{downloads} download{}</span><span class=\"f-links\">{links}</span></div>\n",
+            plural(downloads)
+        );
         let dir = percent_encode(&release.tag);
         let (file_sums, archive_sums) = sums.split_at(release.files.len());
         for (name, sum) in release.files.iter().zip(file_sums) {
             let href = format!("{dir}/{}", percent_encode(name));
-            body.push_str(&release_row("file", &href, name, name, sum));
+            content.push_str(&release_row("file", &href, name, name, sum));
         }
         let archive = archive_name(&repo.name, &release.tag);
         for (format, sum) in ARCHIVE_FORMATS.iter().zip(archive_sums) {
             let href = format!("../archive/{dir}.{format}");
             let download = format!("{archive}.{format}");
-            body.push_str(&release_row(
+            content.push_str(&release_row(
                 "file-archive",
                 &href,
                 &download,
@@ -898,8 +875,40 @@ pub fn gen_releases(repo: &RepoInfo, sums: &[Vec<(usize, String)>]) -> String {
                 sum,
             ));
         }
-        body.push_str("</section>\n");
+        if !release.notes.is_empty() {
+            write_markdown(
+                &mut content,
+                "markdown-body",
+                repo,
+                tag,
+                "",
+                "../",
+                release.notes.as_bytes(),
+            );
+        }
+        rows.push_str(&format!(
+            "\
+<details class=\"f-item f-release\" open><summary class=\"f-row\"><span class=\"f-chevron\">{}{}</span><span id=\"release-{}\" class=\"flex items-center branch-name f-ref\">{}<span class=\"truncate\"{hover}>{}{title}</span></span><span class=\"flex items-center f-side\">{}<span class=\"dot\"></span>{}</span></summary>\n\
+<div class=\"f-body\">\n{content}</div></details>\n\
+",
+            icon("chevron-right"),
+            icon("chevron-down"),
+            n + 1,
+            icon("release"),
+            escape_str(&release.tag),
+            short_id("../", &tag.id),
+            release.date.format(DATE)
+        ));
     }
+    let mut body = String::new();
+    push_folds(
+        &mut body,
+        &format!(
+            "releases <span class=\"count\">{}</span>",
+            repo.releases.len()
+        ),
+        &rows,
+    );
 
     wrap_page(&repo.name, Some(&nav), &body)
 }

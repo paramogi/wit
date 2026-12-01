@@ -929,7 +929,7 @@ main {
   text-align: right;
 }
 
-:is(.last-commit, .rel-head) .tree-date {
+.last-commit .tree-date {
   width: auto;
 }
 
@@ -1650,8 +1650,7 @@ pre.chroma[style] .cl {
     display: none;
   }
 
-  :is(.last-commit, .rel-head) > .tree-commit,
-  :is(.last-commit, .rel-head) .short-id {
+  .last-commit > .tree-commit {
     display: flex;
   }
 
@@ -1846,8 +1845,7 @@ pre.chroma[style] .cl {
   border-top-right-radius: 0;
 }
 
-.last-commit,
-.rel-head {
+.last-commit {
   background-color: var(--stripe);
 }
 
@@ -1869,8 +1867,7 @@ pre.chroma[style] .cl {
 
 .tree-row,
 .side-all,
-.last-commit,
-.rel-head {
+.last-commit {
   padding-top: 0.5rem;
   padding-bottom: 0.5rem;
 }
@@ -2091,20 +2088,31 @@ header.subtitle h2 .count {
   font-weight: 800;
 }
 
+:where(.f-release) .f-ref {
+  grid-column: 2 / 4;
+}
+
+.f-side {
+  grid-column: 4 / -1;
+  justify-self: end;
+}
+
 .f-sub {
   display: contents;
 }
 
 .f-note,
 .f-meta,
-.f-date {
+.f-date,
+.f-side {
   font-size: var(--text-sm);
   color: var(--muted);
   --link: var(--muted);
 }
 
 .f-meta,
-.f-date {
+.f-date,
+.f-side {
   white-space: nowrap;
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -2119,6 +2127,10 @@ header.subtitle h2 .count {
   --line-soft: color-mix(in srgb, var(--fold) 90%, var(--fg));
   border-top: 1px solid var(--line);
   background-color: var(--fold);
+}
+
+.f-release > .f-body {
+  --indent: 0.75rem;
 }
 
 .f-top {
@@ -2170,6 +2182,25 @@ header.subtitle h2 .count {
   font-weight: 500;
 }
 
+.f-body .markdown-body {
+  padding: 0.75rem 0.75rem 0.9rem;
+}
+
+.f-body .markdown-body :is(h2, h3, h4, h5, h6) {
+  margin: 1rem 0 0.4rem;
+  font-size: var(--text-base);
+  letter-spacing: 0;
+}
+
+.f-body .markdown-body :is(h4, h5, h6) {
+  font-size: var(--text-sm);
+}
+
+.f-body .markdown-body :is(ul, ol) {
+  margin-bottom: 0.5rem;
+  padding-left: 1.4rem;
+}
+
 @media only screen and (max-width: 700px) {
   .f-list {
     --col-gap: 0.65rem;
@@ -2206,6 +2237,15 @@ header.subtitle h2 .count {
     flex-shrink: 0;
   }
 
+  :where(.f-release) .f-ref {
+    grid-area: 1 / 2 / auto / -1;
+  }
+
+  .f-side {
+    grid-area: 2 / 2 / auto / -1;
+    justify-self: start;
+  }
+
   .f-body {
     --indent: 0.75rem;
   }
@@ -2229,6 +2269,12 @@ header.subtitle h2 .count {
 
   .f-commits li {
     padding-block: 0.45rem;
+  }
+}
+
+@media only screen and (max-width: 900px) {
+  .f-body .rel-sum {
+    word-break: break-all;
   }
 }
 
@@ -2352,14 +2398,6 @@ a.brand,
   color: var(--muted);
 }
 
-.rel {
-  margin-bottom: 1.5rem;
-}
-
-.rel-head .rel-name a {
-  font-weight: 600;
-}
-
 .rel-title {
   font-weight: 400;
 }
@@ -2384,7 +2422,6 @@ a.brand,
 }
 
 .commit-by::before,
-.short-id::after,
 .rel-title::before,
 .commit-title > .commit-id::after,
 .dot::before {
