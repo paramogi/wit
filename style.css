@@ -866,6 +866,10 @@ main {
   margin-right: 0.3em;
 }
 
+.ref-menu-list a svg:has(use[href="#icon.tag"]) {
+  translate: 0 -1px;
+}
+
 .ref-menu-list a svg,
 .commit-title > .commit-id > svg {
   vertical-align: calc(-0.15em - 1px);
