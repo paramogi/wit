@@ -2078,10 +2078,8 @@ fn write_commit_row(
         "\
 <div class=\"box m-0 row commit-row{joined}\">\n\
 <div class=\"flex flex-wrap items-center gap text-xs commit-info\">\n\
-<a href=\"{href}\" class=\"commit-id row-link\">{}{}</a>\n\
 <div class=\"flex items-center commit-by\">\n\
 <span class=\"truncate\">{}</span>\n\
-<span>&nbsp;&centerdot;&nbsp;</span>\n\
 <span>{date}</span>\n\
 </div>\n\
 {stat}\
@@ -2092,8 +2090,6 @@ fn write_commit_row(
 </div>\n\
 </div>\n\
 ",
-        icon("git-commit"),
-        &commit.id[..7],
         escape_str(&commit.author_name),
         commit_link(&href, &commit.id, &commit.summary)
     ));

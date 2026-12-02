@@ -1516,13 +1516,8 @@ pre.chroma[style] .cl {
   flex: 1;
 }
 
-.summary-side .commit-by > :nth-child(2) {
-  display: none;
-}
-
 .summary-side .commit-by > :last-child {
   margin-left: auto;
-  padding-left: 0.65rem;
 }
 
 .side-empty {
@@ -1922,16 +1917,8 @@ pre.chroma[style] .cl {
     display: contents;
   }
 
-  .action-commits .commit-row > div > .commit-id {
-    display: none;
-  }
-
   .action-commits .commit-row .commit-by > :first-child {
     grid-area: author;
-  }
-
-  .action-commits .commit-row .commit-by > :nth-child(2) {
-    display: none;
   }
 
   .action-commits .commit-row .commit-by > :last-child {
@@ -1945,14 +1932,6 @@ pre.chroma[style] .cl {
   .action-commits .commit-row > .commit-line {
     display: flex;
     grid-area: summary;
-  }
-
-  .action-commits .commit-row .commit-link > :not(.truncate) {
-    display: revert;
-  }
-
-  .action-commits .commit-row .commit-by::before {
-    content: none;
   }
 }
 
@@ -2506,7 +2485,6 @@ a.brand,
   text-align: right;
 }
 
-.commit-by::before,
 .rel-title::before,
 .dot::before {
   content: "\a0\b7\a0";
@@ -2518,8 +2496,11 @@ a.brand,
 }
 
 .commit-by {
-  max-width: calc(100% - 5rem);
-  margin-left: -0.65rem;
+  max-width: 100%;
+}
+
+.commit-by > :last-child {
+  padding-left: 0.65rem;
 }
 
 .side-ref .f-links {
@@ -2558,14 +2539,14 @@ a.brand,
   color: var(--dot, var(--muted));
 }
 
+.commit-link:hover {
+  --dot: var(--fg);
+}
+
 .commit-link > :is(.commit-id, .dot) {
   flex-shrink: 0;
   font-size: var(--text-sm);
   font-weight: 400;
-}
-
-.commit-row .commit-link > :not(.truncate) {
-  display: none;
 }
 
 a:is(.commit-id, .release-id) {
