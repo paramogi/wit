@@ -596,18 +596,21 @@ pub fn gen_summary(
     body.push_str("</div>\n");
 
     write_briefs(&mut body, repo);
+    let order = branch_order(repo);
     let rows: String = repo
         .branches
         .iter()
         .take(SUMMARY_REF_COUNT)
         .map(|r| {
+            let n = order.iter().position(|b| b.dir == r.dir).unwrap_or_default();
+            let href = format!("{}#branch-{}", Tab::Branches.href(""), n + 1);
             let info = format!(
                 "<a href=\"commits/{}\"><span class=\"commit-id\">{}</span><span class=\"dot\"></span>{}</a>",
                 r.id,
                 &r.id[..7],
                 escape_str(&r.summary)
             );
-            side_ref_row(r, &info, &fold_links(r, counts[&r.dir], ""))
+            side_ref_row(r, &href, &info, &fold_links(r, counts[&r.dir], ""))
         })
         .collect();
     write_side_list(&mut body, Tab::Branches, &rows);
@@ -615,9 +618,12 @@ pub fn gen_summary(
         .tags
         .iter()
         .take(SUMMARY_REF_COUNT)
-        .map(|r| {
+        .enumerate()
+        .map(|(n, r)| {
+            let href = format!("{}#tag-{}", Tab::Tags.href(""), n + 1);
             side_ref_row(
                 r,
+                &href,
                 &escape_str(r.message()),
                 &(tree_link(r, "") + &release_link(repo, &r.name, "")),
             )
@@ -653,16 +659,15 @@ fn side_row(icon: &str, href: &str, name: &str, date: &DateTime<FixedOffset>) ->
     )
 }
 
-fn side_ref_row(git_ref: &RefInfo, info: &str, links: &str) -> String {
+fn side_ref_row(git_ref: &RefInfo, href: &str, info: &str, links: &str) -> String {
     format!(
         "\
 <section class=\"px row tree-row border-b side-ref\">\n\
-<div class=\"flex items-center gap\"><div class=\"branch-name flex-1 flex items-center gap\">{}<a class=\"truncate row-link\" href=\"{}\">{}</a></div><span class=\"f-links\">{links}</span></div>\n\
+<div class=\"flex items-center gap\"><div class=\"branch-name flex-1 flex items-center gap\">{}<a class=\"truncate row-link\" href=\"{href}\">{}</a></div><span class=\"f-links\">{links}</span></div>\n\
 <div class=\"flex items-center gap text-xs side-ref-info\"><span class=\"flex-1 truncate\">{info}</span><span>{}</span></div>\n\
 </section>\n\
 ",
         ref_icon(git_ref),
-        Tab::Tree.href(&git_ref.dir),
         escape_str(&git_ref.name),
         git_ref.date.format(DATE)
     )
@@ -701,11 +706,9 @@ pub fn gen_branches(
         "branches <span class=\"count\">{}</span>",
         repo.branches.len()
     );
-    let mut branches: Vec<&RefInfo> = repo.branches.iter().collect();
-    branches.sort_by_key(|git_ref| git_ref.dir != repo.head_dir);
     let head = repo.head_dir.trim_start_matches("heads/");
     let mut rows = String::new();
-    for (i, git_ref) in branches.iter().enumerate() {
+    for (i, git_ref) in branch_order(repo).iter().enumerate() {
         let log = &logs[&git_ref.dir];
         let caption = if log.new > 0 {
             format!("not on {}", escape_str(head))
@@ -726,11 +729,11 @@ pub fn gen_branches(
         };
         let links = fold_links(git_ref, counts[&git_ref.dir], "../");
         let body = fold_body(&caption, &links, log, "");
-        rows.push_str(&ref_fold(git_ref, &git_ref.summary, &meta, &body, i == 0));
+        let id = format!("branch-{}", i + 1);
+        let row = ref_fold(git_ref, &id, &git_ref.summary, &meta, &body);
+        rows.push_str(&fold_box(i, &row));
     }
-    let mut body = String::new();
-    push_folds(&mut body, &heading, &rows);
-    gen_refs(repo, Tab::Branches, &body)
+    gen_refs(repo, Tab::Branches, &fold_page(&heading, &rows))
 }
 
 pub fn gen_tags(
@@ -759,11 +762,11 @@ pub fn gen_tags(
             String::new()
         };
         let body = fold_body(&caption, &links, log, &more);
-        rows.push_str(&ref_fold(git_ref, git_ref.message(), &meta, &body, i == 0));
+        let id = format!("tag-{}", i + 1);
+        let row = ref_fold(git_ref, &id, git_ref.message(), &meta, &body);
+        rows.push_str(&fold_box(i, &row));
     }
-    let mut body = String::new();
-    push_folds(&mut body, &heading, &rows);
-    gen_refs(repo, Tab::Tags, &body)
+    gen_refs(repo, Tab::Tags, &fold_page(&heading, &rows))
 }
 
 fn gen_refs(repo: &RepoInfo, tab: Tab, body: &str) -> String {
@@ -786,10 +789,21 @@ fn commit_noun(n: usize) -> String {
     format!("{n} commit{}", plural(n))
 }
 
-fn push_folds(body: &mut String, heading: &str, rows: &str) {
-    body.push_str(&format!(
-        "<header class=\"subtitle\"><h2>{heading}</h2></header>\n<div class=\"box mt-0 p-0 f-list\">\n{rows}</div>\n"
-    ));
+fn branch_order(repo: &RepoInfo) -> Vec<&RefInfo> {
+    let mut branches: Vec<&RefInfo> = repo.branches.iter().collect();
+    branches.sort_by_key(|git_ref| git_ref.dir != repo.head_dir);
+    branches
+}
+
+fn fold_page(heading: &str, boxes: &str) -> String {
+    format!("<header class=\"subtitle\"><h2>{heading}</h2></header>\n{boxes}")
+}
+
+fn fold_box(i: usize, row: &str) -> String {
+    format!(
+        "<div class=\"box{} p-0 f-list\">\n{row}</div>\n",
+        if i == 0 { " mt-0" } else { "" }
+    )
 }
 
 fn tree_link(git_ref: &RefInfo, prefix: &str) -> String {
@@ -838,19 +852,18 @@ fn fold_body(caption: &str, links: &str, log: &RefLog, more: &str) -> String {
         .collect();
     format!(
         "\
-<div class=\"f-top\"><span>{caption}</span><span class=\"f-links\">{links}</span></div>\n\
+<div class=\"f-top\"><span class=\"truncate\" title=\"{caption}\">{caption}</span><span class=\"f-links\">{links}</span></div>\n\
 <ol class=\"f-commits\">\n{commits}</ol>\n{more}\
 "
     )
 }
 
-fn ref_fold(git_ref: &RefInfo, note: &str, meta: &str, body: &str, open: bool) -> String {
+fn ref_fold(git_ref: &RefInfo, id: &str, note: &str, meta: &str, body: &str) -> String {
     format!(
         "\
-<details class=\"f-item\"{}><summary class=\"f-row\"><span class=\"f-chevron\">{}{}</span><span class=\"flex items-center branch-name f-ref\">{}<span class=\"truncate\">{}</span></span><span class=\"f-sub\"><span class=\"f-note truncate\">{}</span><span class=\"f-meta\">{meta}</span></span><span class=\"f-date\">{}</span></summary>\n\
+<details class=\"f-item\" open><summary class=\"f-row\"><span class=\"f-chevron\">{}{}</span><span id=\"{id}\" class=\"flex items-center branch-name f-ref\">{}<span class=\"truncate\">{}</span></span><span class=\"f-sub\"><span class=\"f-note truncate\">{}</span><span class=\"f-meta\">{meta}</span></span><span class=\"f-date\">{}</span></summary>\n\
 <div class=\"f-body\">\n{body}</div></details>\n\
 ",
-        if open { " open" } else { "" },
         icon("chevron-right"),
         icon("chevron-down"),
         ref_icon(git_ref),
@@ -941,14 +954,11 @@ pub fn gen_releases(repo: &RepoInfo, sums: &[Vec<(usize, String)>]) -> String {
         } else {
             section("release notes", &links, &notes) + &section(&downloads_text, "", &files)
         };
-        rows.push_str(&format!(
+        let row = format!(
             "\
-<div class=\"box{} p-0 f-list\">\n\
 <details class=\"f-item f-release\" open><summary class=\"f-row\"><span class=\"f-chevron\">{}{}</span><span id=\"release-{}\" class=\"flex items-center branch-name f-ref\">{}<span class=\"truncate\"{hover}>{}{title}</span></span><span class=\"flex items-center f-side\">{}<span class=\"dot\"></span>{}</span></summary>\n\
 <div class=\"f-body\">\n{content}</div></details>\n\
-</div>\n\
 ",
-            if n == 0 { " mt-0" } else { "" },
             icon("chevron-right"),
             icon("chevron-down"),
             n + 1,
@@ -956,14 +966,15 @@ pub fn gen_releases(repo: &RepoInfo, sums: &[Vec<(usize, String)>]) -> String {
             escape_str(&release.tag),
             short_id("../", &tag.id),
             release.date.format(DATE)
-        ));
+        );
+        rows.push_str(&fold_box(n, &row));
     }
-    let body = format!(
-        "<header class=\"subtitle\"><h2>releases <span class=\"count\">{}</span></h2></header>\n{rows}",
+    let heading = format!(
+        "releases <span class=\"count\">{}</span>",
         repo.releases.len()
     );
 
-    wrap_page(&repo.name, Some(&nav), &body)
+    wrap_page(&repo.name, Some(&nav), &fold_page(&heading, &rows))
 }
 
 fn release_row(

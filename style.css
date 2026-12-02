@@ -2150,6 +2150,10 @@ header.subtitle h2 .count {
   --link: var(--muted);
 }
 
+.f-top > .truncate {
+  flex: 1 1 8rem;
+}
+
 .f-links {
   display: flex;
   flex-wrap: wrap;
