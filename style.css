@@ -2238,6 +2238,9 @@ summary.f-top:hover {
 }
 
 .f-commits li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--col-gap);
   min-width: 0;
   padding: 0.35rem 0.75rem 0.35rem var(--indent);
   font-size: var(--text-sm);
@@ -2245,6 +2248,7 @@ summary.f-top:hover {
 
 
 .f-commits .commit-link {
+  flex: 1;
   font-weight: 500;
 }
 

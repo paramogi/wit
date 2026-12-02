@@ -862,8 +862,9 @@ fn fold_body(caption: &(String, String), links: &str, log: &RefLog, more: &str) 
         .map(|commit| {
             let href = format!("../commits/{}", commit.id);
             format!(
-                "<li class=\"row\">{}</li>\n",
-                commit_link(&href, &commit.id, &commit.summary)
+                "<li class=\"row\">{}{}</li>\n",
+                commit_link(&href, &commit.id, &commit.summary),
+                date_cell(&commit.committer_date)
             )
         })
         .collect();
