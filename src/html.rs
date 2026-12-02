@@ -17,6 +17,8 @@ const CLONE_URL_BASE: &str = "https://git.paramogi.world/";
 
 const NO_DESCRIPTION: &str = "[no description]";
 
+const REF_BACKDROP: &str = "<label class=\"ref-backdrop\" for=\"ref-open\"></label>\n";
+
 const BRIEF_COUNT: usize = 5;
 
 const DATE: &str = "%d-%m-%Y";
@@ -1276,6 +1278,7 @@ pub fn gen_commits(
     let mut body = format!(
         "\
 <div class=\"log\">\n\
+{REF_BACKDROP}\
 <div class=\"box sticky flex items-center gap m-0\">\n\
 {}\
 <div class=\"ml-auto log-count\">{count}</div>\n\
@@ -1742,7 +1745,8 @@ fn ref_bar(
     head: &str,
     current: &str,
 ) -> String {
-    let mut bar = String::from("<div class=\"box sticky flex items-center gap ref-bar\">\n");
+    let mut bar =
+        format!("{REF_BACKDROP}<div class=\"box sticky flex items-center gap ref-bar\">\n");
     bar.push_str(&ref_menu(
         repo,
         git_ref,
@@ -1834,8 +1838,9 @@ fn ref_menu(
     let mut menu = format!(
         "\
 <div class=\"ref-menu\">\n\
-<button type=\"button\" class=\"ref-btn\" popovertarget=\"ref-menu\" aria-label=\"{name}, switch branch or tag\">{}{label}{}{}</button>\n\
-<div class=\"ref-menu-list\" id=\"ref-menu\" popover>\n\
+<input type=\"checkbox\" class=\"vh ref-toggle\" id=\"ref-open\" autocomplete=\"off\" aria-label=\"{name}, switch branch or tag\">\n\
+<label class=\"ref-btn\" for=\"ref-open\">{}{label}{}{}</label>\n\
+<div class=\"ref-menu-list ref-drop\">\n\
 ",
         ref_icon(git_ref),
         icon("chevron-down"),

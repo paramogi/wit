@@ -241,6 +241,8 @@ label {
   font-size: var(--text-base);
   color: inherit;
   background-color: var(--code);
+  -webkit-user-select: none;
+  user-select: none;
   --fit-bg: var(--code);
 }
 
@@ -274,7 +276,7 @@ label {
 }
 
 .ref-btn:hover,
-.ref-menu:has(> :popover-open) > .ref-btn {
+.ref-menu:has(> :is(:popover-open, .ref-toggle:checked)) > .ref-btn {
   background-color: var(--active);
   --fit-bg: var(--active);
 }
@@ -284,11 +286,11 @@ label {
 }
 
 .ref-btn svg:last-child,
-.ref-menu:has(> :popover-open) .ref-btn svg:nth-last-child(2) {
+.ref-menu:has(> :is(:popover-open, .ref-toggle:checked)) .ref-btn svg:nth-last-child(2) {
   display: none;
 }
 
-.ref-menu:has(> :popover-open) .ref-btn svg:last-child {
+.ref-menu:has(> :is(:popover-open, .ref-toggle:checked)) .ref-btn svg:last-child {
   display: inline;
 }
 
@@ -420,10 +422,6 @@ main {
 
 .gap {
   gap: 0.65rem;
-}
-
-.gap-2 {
-  gap: var(--icon-gap);
 }
 
 .ml-auto {
@@ -766,21 +764,60 @@ main {
   border-radius: var(--radius);
   background-color: var(--surface);
   box-shadow: var(--menu-shadow);
-  position-area: bottom span-right;
-  position-try-fallbacks: flip-block;
 }
 
 .ref-menu-list:popover-open {
   display: flex;
 }
 
+.ref-menu-list[popover] {
+  position: absolute;
+  position-area: bottom span-right;
+  position-try-fallbacks: none;
+}
+
+[popover]::backdrop {
+  display: none;
+}
+
 .ref-menu:not(.ref-more) > .ref-menu-list {
   width: max-content;
-  min-width: anchor-size(width);
+  min-width: 100%;
   margin-top: 0.45rem;
 }
 
+.ref-drop {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 3;
+}
+
+.ref-toggle:checked ~ .ref-drop {
+  display: flex;
+}
+
+.ref-toggle:focus-visible + .ref-btn {
+  outline: 2px solid var(--muted);
+  outline-offset: 2px;
+}
+
+.ref-backdrop {
+  display: none;
+  position: fixed;
+  inset: 3rem 0;
+  z-index: 1;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body:has(.ref-toggle:checked) .ref-backdrop {
+  display: block;
+}
+
 .ref-more .ref-menu-list {
+  max-height: min(30rem, max(7rem, 100dvh - 17rem));
+  overflow-y: auto;
   font-size: var(--text-base);
   position-area: bottom span-left;
 }
@@ -1097,10 +1134,6 @@ main {
   .markdown-body {
     padding: 1.25rem 1rem;
   }
-}
-
-.action-releases .markdown-body {
-  padding: 0.4rem 0.75rem 0.6rem;
 }
 
 .markdown-body > :first-child,
@@ -1454,7 +1487,7 @@ pre.chroma[style] .cl {
 
 .summary-meta-row {
   display: flex;
-  gap: 0.75rem;
+  column-gap: 0.75rem;
   padding: 0.5rem 0.75rem;
 }
 
@@ -1705,7 +1738,6 @@ pre.chroma[style] .cl {
 .ref-bar {
   container: ref-bar / inline-size;
   height: 2.725rem;
-  overflow: clip;
   white-space: nowrap;
   --fit-bg: var(--surface);
 }
@@ -2074,11 +2106,6 @@ header.subtitle h2 .count {
 .f-item {
   --fold: var(--stripe);
   min-width: 0;
-  border-bottom: 1px solid var(--line-soft);
-}
-
-.f-item:last-child {
-  border-bottom: 0;
 }
 
 .f-item::details-content {
@@ -2304,10 +2331,6 @@ summary.f-top:hover {
 
   .f-chevron {
     grid-area: 1 / 1;
-  }
-
-  .f-ref {
-    grid-area: 1 / 2;
   }
 
   .f-date {
@@ -2546,6 +2569,7 @@ a.brand,
   padding-left: var(--icon-gap);
 }
 
+.gap-2,
 :is(a, span).gap,
 .side-ref .gap,
 .f-ref {
@@ -2692,13 +2716,11 @@ a:is(.commit-id, .release-id) {
   }
 
   .log-date {
-    position: static;
     float: none;
     width: auto;
     margin: 0 0 0.5rem;
     padding-top: 0;
   }
-
 }
 
 math {
@@ -2885,10 +2907,7 @@ mtr > mtd:last-child {
 
   .nav-menu.ref-menu-list {
     min-width: 13rem;
-    position-try-fallbacks:
-      flip-inline,
-      flip-block,
-      flip-block flip-inline;
+    position-try-fallbacks: flip-inline;
   }
 
   .nav-menu.ref-menu-list a {
