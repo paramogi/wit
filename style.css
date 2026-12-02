@@ -2223,15 +2223,12 @@ summary.f-top:hover {
   list-style: none;
 }
 
-.f-commits:last-child {
-  padding-bottom: 0.4rem;
-}
-
 .f-commits li {
   min-width: 0;
-  padding: 0.2rem 0.75rem 0.2rem var(--indent);
+  padding: 0.35rem 0.75rem 0.35rem var(--indent);
   font-size: var(--text-sm);
 }
+
 
 .f-commits .commit-link {
   font-weight: 500;
@@ -2349,7 +2346,7 @@ summary.f-top:hover {
   }
 
   .f-commits li {
-    padding-block: 0.45rem;
+    padding-block: 0.55rem;
   }
 }
 
