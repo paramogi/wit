@@ -958,6 +958,7 @@ main {
 
 .commit-stat {
   display: flex;
+  flex: none;
   flex-wrap: wrap;
   justify-content: flex-end;
   height: 1lh;
@@ -1528,14 +1529,6 @@ pre.chroma[style] .cl {
   margin: 0;
 }
 
-.summary-side .commit-by {
-  flex: 1;
-}
-
-.summary-side .commit-by > :last-child {
-  margin-left: auto;
-}
-
 .side-all a {
   font-size: var(--text-sm);
   --link: var(--muted);
@@ -1869,6 +1862,31 @@ pre.chroma[style] .cl {
   font-weight: 600;
 }
 
+@media screen and (max-width: 999px) {
+  .action-commits .commit-info {
+    container-type: inline-size;
+  }
+
+  @container (min-width: 20rem) {
+    .action-commits .commit-by {
+      flex: 0 1 auto;
+    }
+
+    .action-commits .commit-by > :last-child {
+      margin-left: 0;
+      padding-left: 0;
+    }
+
+    .action-commits .commit-by > :last-child::before {
+      content: "\a0\b7\a0";
+    }
+
+    .action-commits .commit-stat {
+      margin-left: auto;
+    }
+  }
+}
+
 @media screen and (min-width: 1000px) {
   .action-commits .commit-row {
     display: grid;
@@ -1890,6 +1908,7 @@ pre.chroma[style] .cl {
 
   .action-commits .commit-row .commit-by > :last-child {
     grid-area: time;
+    margin-left: 0;
   }
 
   .action-commits .commit-row .commit-stat {
@@ -2455,10 +2474,12 @@ a.brand,
 }
 
 .commit-by {
+  flex: 1 1 auto;
   max-width: 100%;
 }
 
 .commit-by > :last-child {
+  margin-left: auto;
   padding-left: 0.65rem;
 }
 
@@ -2614,9 +2635,6 @@ a:is(.commit-id, .release-id) {
     padding-top: 0;
   }
 
-  .commit-stat {
-    display: none;
-  }
 }
 
 math {

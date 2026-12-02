@@ -2064,7 +2064,7 @@ fn write_commit_row(
 ) {
     let href = format!("{repo_root}commits/{}", commit.id);
     let stat = stat
-        .map(|stat| format!("<div class=\"commit-stat flex-1\"><div>{stat}</div></div>\n"))
+        .map(|stat| format!("<div class=\"commit-stat\"><div>{stat}</div></div>\n"))
         .unwrap_or_default();
     body.push_str(&format!(
         "\
