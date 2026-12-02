@@ -824,7 +824,7 @@ fn fold_box(i: usize, row: &str) -> String {
 
 fn tree_link(git_ref: &RefInfo, prefix: &str) -> String {
     format!(
-        "<a class=\"flex items-center\" href=\"{prefix}{}\">{}<span>browse tree</span></a>",
+        "<a class=\"flex items-center\" href=\"{prefix}{}\">{}<span>tree</span></a>",
         Tab::Tree.href(&git_ref.dir),
         icon("tree-view")
     )
@@ -918,7 +918,7 @@ pub fn gen_releases(repo: &RepoInfo, sums: &[Vec<(usize, String)>]) -> String {
         };
         let downloads = sums.len();
         let links = format!(
-            "<a class=\"flex items-center\" href=\"../{}\">{}<span>browse tree</span></a>",
+            "<a class=\"flex items-center\" href=\"../{}\">{}<span>tree</span></a>",
             Tab::Tree.href(&tag.dir),
             icon("tree-view")
         );
@@ -959,12 +959,11 @@ pub fn gen_releases(repo: &RepoInfo, sums: &[Vec<(usize, String)>]) -> String {
         let archive = archive_name(&repo.name, &release.tag);
         for (format, sum) in ARCHIVE_FORMATS.iter().zip(archive_sums) {
             let href = format!("../archive/{dir}.{format}");
-            let download = format!("{archive}.{format}");
             files.push_str(&release_row(
                 "file-archive",
                 &href,
-                &download,
-                &download,
+                &format!("{archive}.{format}"),
+                &format!("source code ({format})"),
                 sum,
             ));
         }
