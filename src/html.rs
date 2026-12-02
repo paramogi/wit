@@ -763,7 +763,7 @@ pub fn gen_tags(
         };
         let body = fold_body(&caption, &links, log, &more);
         let id = format!("tag-{}", i + 1);
-        let row = ref_fold(git_ref, &id, git_ref.message(), &meta, &body);
+        let row = ref_fold(git_ref, &id, "", &meta, &body);
         rows.push_str(&fold_box(i, &row));
     }
     gen_refs(repo, Tab::Tags, &fold_page(&heading, &rows))
