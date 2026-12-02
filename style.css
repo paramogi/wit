@@ -2076,6 +2076,10 @@ header.subtitle h2 .count {
   color: var(--muted);
 }
 
+.f-row > .f-chevron {
+  margin-right: calc(var(--icon-gap) - var(--col-gap));
+}
+
 :is(.f-item, .f-section):not([open]) > :is(.f-row, .f-top) .f-chevron svg:last-child,
 :is(.f-item, .f-section)[open] > :is(.f-row, .f-top) .f-chevron svg:first-child {
   display: none;
@@ -2092,6 +2096,24 @@ header.subtitle h2 .count {
 .f-side {
   grid-column: 4 / -1;
   justify-self: end;
+  --link: var(--muted);
+}
+
+.f-tag {
+  max-width: 14rem;
+}
+
+.f-tag + .rel-title {
+  margin-left: calc(-1 * var(--icon-gap));
+}
+
+.f-since {
+  gap: 0.25em;
+  min-width: 0;
+}
+
+.f-since .truncate {
+  max-width: 12rem;
 }
 
 .f-sub {
@@ -2276,10 +2298,15 @@ summary.f-top:hover {
     grid-area: 2 / 2 / auto / -1;
     justify-self: stretch;
     justify-content: space-between;
+    column-gap: var(--col-gap);
   }
 
   .f-side .dot {
     display: none;
+  }
+
+  .f-tag {
+    max-width: 10rem;
   }
 
   .f-body {

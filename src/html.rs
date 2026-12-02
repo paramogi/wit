@@ -888,7 +888,7 @@ fn ref_fold(git_ref: &RefInfo, id: &str, note: &str, meta: &str, body: &str) -> 
     )
 }
 
-pub fn gen_releases(repo: &RepoInfo, sums: &[Vec<(usize, String)>]) -> String {
+pub fn gen_releases(repo: &RepoInfo, sums: &[Vec<(usize, String)>], ahead: &[usize]) -> String {
     let nav = RepoNav {
         repo,
         git_ref: &repo.head_dir,
@@ -899,18 +899,17 @@ pub fn gen_releases(repo: &RepoInfo, sums: &[Vec<(usize, String)>]) -> String {
     };
 
     let mut rows = String::new();
-    for (n, (release, sums)) in repo.releases.iter().zip(sums).enumerate() {
-        let Some(tag) = repo.tags.iter().find(|t| t.name == release.tag) else {
+    let head = escape_str(repo.head_dir.trim_start_matches("heads/"));
+    for (n, ((release, sums), ahead)) in repo.releases.iter().zip(sums).zip(ahead).enumerate() {
+        let Some(tag_n) = repo.tags.iter().position(|t| t.name == release.tag) else {
             continue;
         };
-        let (hover, title) = if release.title.is_empty() {
-            Default::default()
+        let tag = &repo.tags[tag_n];
+        let title = if release.title.is_empty() {
+            String::new()
         } else {
             let title = escape_str(&release.title);
-            (
-                format!(" title=\"{title}\""),
-                format!("<span class=\"rel-title\">{title}</span>"),
-            )
+            format!("<span class=\"truncate rel-title\" title=\"{title}\">{title}</span>")
         };
         let downloads = sums.len();
         let links = format!(
@@ -968,17 +967,27 @@ pub fn gen_releases(repo: &RepoInfo, sums: &[Vec<(usize, String)>]) -> String {
         } else {
             section("release notes", &links, &notes) + &section(&downloads_text, "", &files)
         };
+        let count = match *ahead {
+            0 => "no commits to".to_string(),
+            1 => "1 commit to".to_string(),
+            n => format!("{n} commits to"),
+        };
+        let tag_name = escape_str(&release.tag);
+        let since = format!(
+            "<span>{count}</span><span class=\"truncate\" title=\"{head}\">{head}</span><span>since</span>"
+        );
         let row = format!(
             "\
-<details class=\"f-item f-release\" open><summary class=\"f-row\"><span class=\"f-chevron\">{}{}</span><span id=\"release-{}\" class=\"flex items-center branch-name f-ref\">{}<span class=\"truncate\"{hover}>{}{title}</span></span><span class=\"flex items-center f-side\">{}<span class=\"dot\"></span>{}</span></summary>\n\
+<details class=\"f-item f-release\" open><summary class=\"f-row\"><span class=\"f-chevron\">{}{}</span><span id=\"release-{}\" class=\"flex items-center branch-name f-ref\">{}<a class=\"truncate f-tag\" href=\"../{}#tag-{}\" title=\"{tag_name}\">{tag_name}</a>{title}</span><span class=\"flex items-center f-side\"><a class=\"flex f-since\" href=\"../{}\">{since}</a><span class=\"dot\"></span>{}</span></summary>\n\
 <div class=\"f-body\">\n{content}</div></details>\n\
 ",
             icon("chevron-right"),
             icon("chevron-down"),
             n + 1,
             icon("release"),
-            escape_str(&release.tag),
-            short_id("../", &tag.id),
+            Tab::Tags.href(""),
+            tag_n + 1,
+            Tab::Commits.href(&repo.head_dir),
             release.date.format(DATE)
         );
         rows.push_str(&fold_box(n, &row));

@@ -255,6 +255,19 @@ impl RepoInfo {
         Ok(logs)
     }
 
+    pub fn read_ahead(&self, rev: &mut Revwalk) -> Result<Vec<usize>> {
+        let head = &self.commit_list[0].id;
+        self.releases
+            .iter()
+            .map(
+                |release| match self.tags.iter().find(|t| t.name == release.tag) {
+                    Some(tag) => Ok(range(&self.git, rev, head, Some(&tag.id), 0)?.0),
+                    None => Ok(0),
+                },
+            )
+            .collect()
+    }
+
     pub fn read_diff(&self, id: &str) -> Result<CommitDiff> {
         let commit = self.git.find_commit(Oid::from_str(id)?)?;
         let parent_tree = commit.parents().next().map(|p| p.tree()).transpose()?;

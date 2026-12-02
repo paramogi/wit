@@ -232,10 +232,12 @@ fn write_repo(repo: &RepoInfo, repo_dir: &Path) -> Result<()> {
         }
         sums.push(release_sums);
     }
+    let mut rev = repo.git.revwalk()?;
     if !repo.releases.is_empty() {
+        let ahead = repo.read_ahead(&mut rev)?;
         write_file(
             &repo_dir.join("releases").join("index.html"),
-            &gen_releases(repo, &sums),
+            &gen_releases(repo, &sums, &ahead),
         )?;
     }
     let refs = || repo.branches.iter().chain(&repo.tags);
@@ -245,7 +247,6 @@ fn write_repo(repo: &RepoInfo, repo_dir: &Path) -> Result<()> {
     let mut stats = HashMap::new();
     let mut changes = HashMap::new();
     let mut counts = HashMap::new();
-    let mut rev = repo.git.revwalk()?;
     let logs = repo.read_logs(&mut rev)?;
     for git_ref in head_first {
         let commits = repo.read_commits(&mut rev, &git_ref.id)?;
