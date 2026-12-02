@@ -329,7 +329,8 @@ a,
     color 0.12s;
 }
 
-:focus-visible {
+:focus-visible,
+.repo-row:has(.repo-name a:focus-visible) {
   outline: 2px solid var(--muted);
   outline-offset: 2px;
 }
@@ -443,8 +444,7 @@ main {
 }
 
 .px {
-  padding-left: 0.75rem;
-  padding-right: 0.75rem;
+  padding-inline: 0.75rem;
 }
 
 .box {
@@ -490,8 +490,7 @@ main {
 }
 
 .chroma.joined {
-  padding-top: 0;
-  padding-bottom: 0;
+  padding-block: 0;
 }
 
 .m-0 {
@@ -930,19 +929,22 @@ main {
   text-align: right;
 }
 
-.last-commit .tree-date {
+.ref-commit .tree-date {
   width: auto;
 }
 
 .tree-commit,
 .tree-date,
 .rel-size,
-.ref-bar-commits,
 .rel-sum,
 .summary-meta-key,
 .doc-link,
 .file-size,
-.site-footer {
+.site-footer,
+.f-note,
+.f-meta,
+.f-date,
+.f-side {
   font-size: var(--text-sm);
   color: var(--muted);
   --link: var(--muted);
@@ -1003,7 +1005,8 @@ main {
   inset: 0;
 }
 
-.summary-side :is(.side-ref, .commit-row) .row-link::after {
+.summary-side :is(.side-ref, .commit-row) .row-link::after,
+.ref-commit .row-link::after {
   content: none;
 }
 
@@ -1069,7 +1072,6 @@ main {
 :is(.tree-path, .branch-name, .rel-name) > :is(a, span) {
   min-width: 0;
 }
-
 
 .tree-path a:hover svg:has(use[href="#icon.file-directory"]) {
   color: color-mix(in srgb, var(--folder) 65%, var(--fg));
@@ -1200,8 +1202,7 @@ main {
 }
 
 .markdown-body blockquote {
-  margin-left: 0;
-  margin-right: 0;
+  margin-inline: 0;
   padding: 0.75rem 1rem;
   color: var(--quote);
   border-radius: var(--radius);
@@ -1619,11 +1620,6 @@ pre.chroma[style] .cl {
   outline: none;
 }
 
-.repo-row:has(.repo-name a:focus-visible) {
-  outline: 2px solid var(--muted);
-  outline-offset: 2px;
-}
-
 .repo-desc {
   display: -webkit-box;
   grid-area: desc;
@@ -1677,7 +1673,7 @@ pre.chroma[style] .cl {
     display: none;
   }
 
-  .last-commit > .tree-commit {
+  .ref-commit > .tree-commit {
     display: flex;
   }
 
@@ -1707,18 +1703,14 @@ pre.chroma[style] .cl {
 }
 
 .ref-bar {
-  flex-wrap: wrap;
-  align-content: flex-start;
   height: 2.725rem;
-  row-gap: 3rem;
   overflow: clip;
   white-space: nowrap;
   --fit-bg: var(--surface);
 }
 
 .ref-bar,
-.ref-main,
-.ref-crumbs {
+.ref-main {
   column-gap: 0.5rem;
 }
 
@@ -1735,75 +1727,23 @@ pre.chroma[style] .cl {
   text-overflow: ellipsis;
 }
 
-:is(.ref-main, .ref-crumbs) > span:not([class]) {
+.ref-main > span:not([class]) {
   flex-shrink: 0;
   color: var(--muted);
 }
 
-.ref-main > .ref-menu {
+.ref-bar > .ref-menu {
   flex: 0 1 auto;
   min-width: min-content;
   max-width: max(50%, 6.5rem);
 }
 
-.ref-main > a.ref-repo {
-  flex: 0 1000000 auto;
-  min-width: 1.2em;
-}
-
-.ref-main > .ref-path {
-  display: grid;
-  flex: 0 1000000000000 auto;
-  grid-template-columns: minmax(0, 1fr);
-  min-width: 4.2rem;
+.ref-main > a {
+  flex-shrink: 0;
 }
 
 .ref-main > .font-bold {
-  flex: 0 1000000000000 auto;
   min-width: 1.9em;
-}
-
-.ref-layer {
-  display: flex;
-  flex-wrap: wrap;
-  grid-area: 1 / 1;
-  min-width: 0;
-  height: 1lh;
-  overflow: clip;
-  pointer-events: none;
-}
-
-.ref-strut {
-  width: 0;
-  height: 1lh;
-}
-
-.ref-crumbs {
-  display: flex;
-  flex: 1 0 auto;
-  height: 1lh;
-  background: var(--surface);
-  pointer-events: auto;
-}
-
-.ref-layer.last {
-  flex-wrap: nowrap;
-}
-
-.ref-layer.last > .ref-crumbs {
-  flex: 1 1 0;
-  min-width: 0;
-}
-
-.ref-layer.last > .ref-crumbs > .font-bold {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.ref-bar-commits {
-  flex-shrink: 0;
-  margin-left: auto;
 }
 
 .fit-name {
@@ -1872,19 +1812,22 @@ pre.chroma[style] .cl {
   border-top-right-radius: 0;
 }
 
-.last-commit {
+.path-row {
   background-color: var(--stripe);
 }
 
-.last-commit:hover {
-  background-color: var(--active);
+.ref-commit {
+  flex: 1 1 0;
+  min-width: 0;
 }
 
-.last-commit > .tree-commit {
+.ref-commit > .tree-commit {
   --link: var(--fg);
 }
 
-.last-commit .commit-link {
+.ref-commit .commit-link {
+  width: fit-content;
+  max-width: 100%;
   font-weight: 500;
 }
 
@@ -1894,9 +1837,8 @@ pre.chroma[style] .cl {
 
 .tree-row,
 .side-all,
-.last-commit {
-  padding-top: 0.5rem;
-  padding-bottom: 0.5rem;
+.path-row {
+  padding-block: 0.5rem;
 }
 
 .log-day {
@@ -1923,8 +1865,7 @@ pre.chroma[style] .cl {
     grid-template-areas: "summary author time stat";
     column-gap: 1rem;
     align-items: center;
-    padding-top: 0.55rem;
-    padding-bottom: 0.55rem;
+    padding-block: 0.55rem;
   }
 
   .action-commits .commit-row > div,
@@ -1951,8 +1892,7 @@ pre.chroma[style] .cl {
 }
 
 .commit-files {
-  padding-top: 0.4rem;
-  padding-bottom: 0.4rem;
+  padding-block: 0.4rem;
   font-size: var(--text-sm);
 }
 
@@ -2132,15 +2072,6 @@ header.subtitle h2 .count {
   display: contents;
 }
 
-.f-note,
-.f-meta,
-.f-date,
-.f-side {
-  font-size: var(--text-sm);
-  color: var(--muted);
-  --link: var(--muted);
-}
-
 .f-meta,
 .f-date,
 .f-side {
@@ -2213,7 +2144,8 @@ summary.f-top:hover {
   background-color: var(--hover);
 }
 
-.f-caption {
+.f-caption,
+.doc-link {
   display: flex;
   align-items: baseline;
   gap: 0.4rem;
@@ -2245,7 +2177,6 @@ summary.f-top:hover {
   padding: 0.35rem 0.75rem 0.35rem var(--indent);
   font-size: var(--text-sm);
 }
-
 
 .f-commits .commit-link {
   flex: 1;
@@ -2312,10 +2243,7 @@ summary.f-top:hover {
     display: none;
   }
 
-  .f-row:has(.f-sub) .f-ref {
-    grid-area: 1 / 2 / auto / -1;
-  }
-
+  .f-row:has(.f-sub) .f-ref,
   :where(.f-release) .f-ref {
     grid-area: 1 / 2 / auto / -1;
   }
@@ -2415,12 +2343,6 @@ summary.f-top:hover {
   display: flex;
   gap: 1rem;
   margin-left: auto;
-}
-
-.doc-link {
-  display: flex;
-  align-items: baseline;
-  gap: 0.4rem;
 }
 
 .doc-link svg {
@@ -2527,11 +2449,6 @@ a.brand,
   content: "\a0\b7\a0";
 }
 
-.log-count {
-  flex-shrink: 0;
-  white-space: nowrap;
-}
-
 .commit-by {
   max-width: 100%;
 }
@@ -2554,6 +2471,7 @@ a.brand,
   --link: var(--muted);
 }
 
+.log-count,
 .commit-by > :last-child,
 .side-ref-info > :last-child {
   flex-shrink: 0;
@@ -2798,7 +2716,6 @@ mtr > mtd:last-child {
 @media only screen and (width < 60em) {
   .topbar:has(> .repo-tabs) {
     padding-top: 1rem;
-    margin-bottom: 1rem;
   }
 
   .topbar:has(> .repo-tabs) > :is(.repo-tabs, .repo-docs) {
