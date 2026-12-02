@@ -730,7 +730,7 @@ pub fn gen_branches(
         let links = fold_links(git_ref, counts[&git_ref.dir], "../");
         let body = fold_body(&caption, &links, log, "");
         let id = format!("branch-{}", i + 1);
-        let row = ref_fold(git_ref, &id, &git_ref.summary, &meta, &body);
+        let row = ref_fold(git_ref, &id, "", &meta, &body);
         rows.push_str(&fold_box(i, &row));
     }
     gen_refs(repo, Tab::Branches, &fold_page(&heading, &rows))

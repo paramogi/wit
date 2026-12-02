@@ -2040,6 +2040,20 @@ header.subtitle h2 .count {
   grid-template-columns: max-content fit-content(20rem) minmax(0, 1fr) max-content max-content;
 }
 
+@media only screen and (min-width: 701px) {
+  .f-list:has(.f-note:empty) {
+    grid-template-columns: max-content minmax(0, 1fr) max-content max-content max-content;
+  }
+
+  .f-meta {
+    margin-right: calc(-1 * var(--col-gap));
+  }
+
+  .f-date::before {
+    content: "\a0\b7\a0";
+  }
+}
+
 .f-list,
 .f-item,
 .f-row {
