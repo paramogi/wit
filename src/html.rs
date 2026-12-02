@@ -602,7 +602,8 @@ pub fn gen_summary(
         .take(SUMMARY_REF_COUNT)
         .map(|r| {
             let info = format!(
-                "<span class=\"commit-id\">{}</span><span class=\"dot\"></span>{}",
+                "<a href=\"commits/{}\"><span class=\"commit-id\">{}</span><span class=\"dot\"></span>{}</a>",
+                r.id,
                 &r.id[..7],
                 escape_str(&r.summary)
             );

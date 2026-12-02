@@ -998,12 +998,21 @@ main {
   inset: 0;
 }
 
+.summary-side :is(.side-ref, .commit-row) .row-link::after {
+  content: none;
+}
+
 :is(.row, .repo-row) :is(a:not(.row-link), .ref-more, .repo-links, .rel-sum) {
   position: relative;
   z-index: 1;
 }
 
-.row:hover:not(:has(:is(a:not(.row-link), .ref-more):hover)) .row-link {
+.row:hover:not(
+    :has(:is(a:not(.row-link), .ref-more):hover),
+    .side-ref,
+    .summary-side .commit-row
+  )
+  .row-link {
   --link: var(--fg);
   --dot: var(--fg);
   text-decoration-line: underline;
@@ -2524,6 +2533,7 @@ a.brand,
 .side-ref-info {
   padding-left: calc(16px + 0.65rem);
   color: var(--muted);
+  --link: var(--muted);
 }
 
 .commit-by > :last-child,
