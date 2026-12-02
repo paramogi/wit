@@ -30,6 +30,7 @@
 
 :root {
   color-scheme: light dark;
+  --icon-gap: 0.3rem;
   --font-ui: Recursive, system-ui, sans-serif;
   --font-mono: Recursive, ui-monospace, monospace;
   --text-xs: 0.8125rem;
@@ -209,7 +210,7 @@ pre > code {
 code svg {
   width: 16px;
   height: 16px;
-  margin-right: 0.3em;
+  margin-right: var(--icon-gap);
   vertical-align: -0.25em;
   color: var(--muted);
 }
@@ -243,7 +244,7 @@ label {
   flex-shrink: 0;
   width: 16px;
   height: 16px;
-  margin-right: 0.3em;
+  margin-right: var(--icon-gap);
   color: var(--muted);
 }
 
@@ -863,7 +864,7 @@ main {
 }
 
 .ref-menu-list a svg {
-  margin-right: 0.3em;
+  margin-right: var(--icon-gap);
   vertical-align: calc(-0.15em + 0.5px);
 }
 
@@ -2061,10 +2062,6 @@ header.subtitle h2 .count {
   display: none;
 }
 
-.f-ref {
-  gap: 0.5rem;
-}
-
 .f-item[open] .f-ref {
   font-weight: 800;
 }
@@ -2132,12 +2129,10 @@ header.subtitle h2 .count {
 
 .f-links a.flex {
   align-items: baseline;
-  gap: 0.35rem;
 }
 
 .f-links a svg {
   align-self: center;
-  margin: 0;
   color: var(--dot, var(--muted));
 }
 
@@ -2158,7 +2153,7 @@ summary.f-top:hover {
 .doc-link {
   display: flex;
   align-items: baseline;
-  gap: 0.4rem;
+  gap: var(--icon-gap);
 }
 
 .f-caption .f-chevron {
@@ -2467,12 +2462,9 @@ a.brand,
   padding-left: 0.65rem;
 }
 
-.side-list .branch-name > a {
-  gap: 0.3rem;
-}
-
-.side-ref-info .commit-link > svg {
-  margin-right: 0.3rem;
+:is(a, span).gap,
+.f-ref {
+  gap: var(--icon-gap);
 }
 
 .side-ref-info .commit-link > :is(.commit-id, .dot) {
@@ -2508,7 +2500,7 @@ a.brand,
 .commit-link > svg {
   flex-shrink: 0;
   align-self: center;
-  margin-right: 0.3em;
+  margin-right: var(--icon-gap);
 }
 
 .commit-link > :is(svg, .commit-id, .dot) {
@@ -2527,9 +2519,9 @@ a:is(.commit-id, .release-id) {
   --link: var(--muted);
 }
 
-:is(.commit-id, .release-id, .commit-parent a) > svg {
+:is(.commit-id, .release-id, .commit-parent a, .f-links a) > svg {
   flex-shrink: 0;
-  margin-right: 0.3em;
+  margin-right: var(--icon-gap);
 }
 
 .chips {

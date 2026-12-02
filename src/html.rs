@@ -609,7 +609,14 @@ pub fn gen_summary(
                 .unwrap_or_default();
             let href = format!("{}#branch-{}", Tab::Branches.href(""), n + 1);
             let info = commit_link(&format!("commits/{}", r.id), &r.id, &r.summary);
-            side_ref_row(r, &href, &info, &fold_links(r, counts[&r.dir], ""))
+            side_ref_row(
+                &ref_icon(r),
+                &r.name,
+                &href,
+                &info,
+                &fold_links(r, counts[&r.dir], ""),
+                &r.date,
+            )
         })
         .collect();
     write_side_list(&mut body, Tab::Branches, &rows);
@@ -621,10 +628,12 @@ pub fn gen_summary(
         .map(|(n, r)| {
             let href = format!("{}#tag-{}", Tab::Tags.href(""), n + 1);
             side_ref_row(
-                r,
+                &ref_icon(r),
+                &r.name,
                 &href,
                 &escape_str(r.message()),
                 &(tree_link(r, "") + &release_link(repo, &r.name, "")),
+                &r.date,
             )
         })
         .collect();
@@ -636,7 +645,19 @@ pub fn gen_summary(
         .enumerate()
         .map(|(n, release)| {
             let href = format!("{}#release-{}", Tab::Releases.href(""), n + 1);
-            side_row(&icon("release"), &href, &release.tag, &release.date)
+            let files = release.files.len() + ARCHIVE_FORMATS.len();
+            let links = format!(
+                "<a class=\"flex items-center release-id\" href=\"{href}\">{files} file{}</a>",
+                plural(files)
+            );
+            side_ref_row(
+                &icon("release"),
+                &release.tag,
+                &href,
+                &escape_str(&release.title),
+                &links,
+                &release.date,
+            )
         })
         .collect();
     write_side_list(&mut body, Tab::Releases, &rows);
@@ -645,30 +666,23 @@ pub fn gen_summary(
     wrap_page(&repo.name, Some(&nav), &body)
 }
 
-fn side_row(icon: &str, href: &str, name: &str, date: &DateTime<FixedOffset>) -> String {
-    format!(
-        "\
-<section class=\"flex items-center gap-2 px row tree-row border-b\">\n\
-<div class=\"branch-name flex-1 flex items-center\"><a class=\"flex items-center gap row-link\" href=\"{href}\">{icon}<span class=\"truncate\">{}</span></a></div>\n\
-{}\
-</section>\n\
-",
-        escape_str(name),
-        date_cell(date)
-    )
-}
-
-fn side_ref_row(git_ref: &RefInfo, href: &str, info: &str, links: &str) -> String {
+fn side_ref_row(
+    icon: &str,
+    name: &str,
+    href: &str,
+    info: &str,
+    links: &str,
+    date: &DateTime<FixedOffset>,
+) -> String {
     format!(
         "\
 <section class=\"px row tree-row border-b side-ref\">\n\
-<div class=\"flex items-center gap\"><div class=\"branch-name flex-1 flex items-center\"><a class=\"flex items-center gap row-link\" href=\"{href}\">{}<span class=\"truncate\">{}</span></a></div><span class=\"f-links\">{links}</span></div>\n\
+<div class=\"flex items-center gap\"><div class=\"branch-name flex-1 flex items-center\"><a class=\"flex items-center gap row-link\" href=\"{href}\">{icon}<span class=\"truncate\">{}</span></a></div><span class=\"f-links\">{links}</span></div>\n\
 <div class=\"flex items-center gap text-xs side-ref-info\"><span class=\"flex-1 truncate\">{info}</span><span>{}</span></div>\n\
 </section>\n\
 ",
-        ref_icon(git_ref),
-        escape_str(&git_ref.name),
-        git_ref.date.format(DATE)
+        escape_str(name),
+        date.format(DATE)
     )
 }
 
