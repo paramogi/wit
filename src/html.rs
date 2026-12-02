@@ -603,14 +603,12 @@ pub fn gen_summary(
         .iter()
         .take(SUMMARY_REF_COUNT)
         .map(|r| {
-            let n = order.iter().position(|b| b.dir == r.dir).unwrap_or_default();
+            let n = order
+                .iter()
+                .position(|b| b.dir == r.dir)
+                .unwrap_or_default();
             let href = format!("{}#branch-{}", Tab::Branches.href(""), n + 1);
-            let info = format!(
-                "<a href=\"commits/{}\"><span class=\"commit-id\">{}</span><span class=\"dot\"></span>{}</a>",
-                r.id,
-                &r.id[..7],
-                escape_str(&r.summary)
-            );
+            let info = commit_link(&format!("commits/{}", r.id), &r.id, &r.summary);
             side_ref_row(r, &href, &info, &fold_links(r, counts[&r.dir], ""))
         })
         .collect();

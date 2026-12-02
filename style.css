@@ -2473,6 +2473,18 @@ a.brand,
   padding-left: 0.65rem;
 }
 
+.side-list .branch-name > a {
+  gap: 0.3rem;
+}
+
+.side-ref-info .commit-link > svg {
+  margin-right: 0.3rem;
+}
+
+.side-ref-info .commit-link > :is(.commit-id, .dot) {
+  font-size: inherit;
+}
+
 .side-ref .f-links {
   flex-shrink: 0;
   column-gap: 0.6rem;
@@ -2482,7 +2494,6 @@ a.brand,
 }
 
 .side-ref-info {
-  padding-left: calc(16px + 0.65rem);
   color: var(--muted);
   --link: var(--muted);
 }
