@@ -673,15 +673,10 @@ fn side_ref_row(git_ref: &RefInfo, href: &str, info: &str, links: &str) -> Strin
 }
 
 fn write_side_list(body: &mut String, tab: Tab, rows: &str) {
+    if rows.is_empty() {
+        return;
+    }
     let label = tab.label();
-    let content = if rows.is_empty() {
-        format!("<div class=\"px side-empty\">no {label} yet</div>\n")
-    } else {
-        format!(
-            "{rows}<div class=\"row side-all px\">\n<a class=\"row-link\" href=\"{}\">all {label}</a>\n</div>\n",
-            tab.href("")
-        )
-    };
     body.push_str(&format!(
         "\
 <div>\n\
@@ -689,10 +684,12 @@ fn write_side_list(body: &mut String, tab: Tab, rows: &str) {
 <h2>{label}</h2>\n\
 </header>\n\
 <div class=\"box p-0 side-list\">\n\
-{content}\
+{rows}\
+<div class=\"row side-all px\">\n<a class=\"row-link\" href=\"{}\">all {label}</a>\n</div>\n\
 </div>\n\
 </div>\n\
-"
+",
+        tab.href("")
     ));
 }
 
