@@ -2301,15 +2301,15 @@ summary.f-top:hover {
   .f-sub {
     display: flex;
     grid-area: 2 / 2 / auto / -1;
-    gap: var(--col-gap);
+    justify-content: space-between;
   }
 
   .f-note {
-    flex: 1;
+    display: none;
   }
 
-  .f-meta {
-    flex-shrink: 0;
+  .f-row:has(.f-sub) .f-ref {
+    grid-area: 1 / 2 / auto / -1;
   }
 
   :where(.f-release) .f-ref {
@@ -2318,7 +2318,12 @@ summary.f-top:hover {
 
   .f-side {
     grid-area: 2 / 2 / auto / -1;
-    justify-self: start;
+    justify-self: stretch;
+    justify-content: space-between;
+  }
+
+  .f-side .dot {
+    display: none;
   }
 
   .f-body {

@@ -861,7 +861,7 @@ fn fold_body(caption: &str, links: &str, log: &RefLog, more: &str) -> String {
 fn ref_fold(git_ref: &RefInfo, id: &str, note: &str, meta: &str, body: &str) -> String {
     format!(
         "\
-<details class=\"f-item\" open><summary class=\"f-row\"><span class=\"f-chevron\">{}{}</span><span id=\"{id}\" class=\"flex items-center branch-name f-ref\">{}<span class=\"truncate\">{}</span></span><span class=\"f-sub\"><span class=\"f-note truncate\">{}</span><span class=\"f-meta\">{meta}</span></span><span class=\"f-date\">{}</span></summary>\n\
+<details class=\"f-item\" open><summary class=\"f-row\"><span class=\"f-chevron\">{}{}</span><span id=\"{id}\" class=\"flex items-center branch-name f-ref\">{}<span class=\"truncate\">{}</span></span><span class=\"f-sub\"><span class=\"f-note truncate\">{}</span><span class=\"f-meta\">{meta}</span><span class=\"f-date\">{}</span></span></summary>\n\
 <div class=\"f-body\">\n{body}</div></details>\n\
 ",
         icon("chevron-right"),
