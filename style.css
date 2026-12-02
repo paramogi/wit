@@ -1724,7 +1724,7 @@ pre.chroma[style] .cl {
 
 .ref-main {
   display: flex;
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   align-items: center;
   min-width: 0;
 }
@@ -1743,7 +1743,7 @@ pre.chroma[style] .cl {
 .ref-main > .ref-menu {
   flex: 0 1 auto;
   min-width: min-content;
-  max-width: max(35%, 6.5rem, min(32rem, 100% - 20rem));
+  max-width: max(50%, 6.5rem);
 }
 
 .ref-main > a.ref-repo {
