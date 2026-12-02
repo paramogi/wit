@@ -1630,6 +1630,7 @@ pre.chroma[style] .cl {
 .repo-date {
   grid-area: date;
   margin: 0;
+  white-space: nowrap;
   text-align: right;
   font-size: var(--text-xs);
   color: var(--muted);
@@ -1880,6 +1881,7 @@ pre.chroma[style] .cl {
 
 .log-date {
   position: sticky;
+  white-space: nowrap;
   top: calc(var(--bar-h) + 1.1rem);
   float: left;
   width: var(--date-gutter);
@@ -2491,6 +2493,11 @@ a.brand,
 
 .commit-by {
   margin-left: -0.65rem;
+}
+
+.commit-by > :last-child {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .commit-link {
