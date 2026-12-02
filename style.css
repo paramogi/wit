@@ -376,7 +376,7 @@ a.brand:hover {
 }
 
 main {
-  margin: 0 0 3rem;
+  padding-bottom: 3rem;
   timeline-scope: --switch;
 }
 
