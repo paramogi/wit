@@ -1915,11 +1915,12 @@ fn write_code(body: &mut String, content: &[u8]) {
         };
         let _ = write!(
             body,
-            "<a class=\"ln\" id=\"L{n}\" href=\"#L{n}\" tabindex=\"-1\">{n:>width$}</a><span class=\"cl\">"
+            "<span class=\"line\"><a class=\"ln\" id=\"L{n}\" href=\"#L{n}\" tabindex=\"-1\">{n:>width$}</a><span class=\"cl\">"
         );
         push_line(body, text);
         body.push_str("</span>");
         body.push_str(newline);
+        body.push_str("</span>");
     }
     body.push_str("</code></pre>\n");
 }

@@ -58,11 +58,13 @@
   --code: #efefec;
   --gutter: #f7f7f5;
   --line-no: #62666d;
-  --target: #fff0a8;
+  --target: #c9dcfa;
   --del: #fdecea;
   --ins: #e7f5e9;
   --del-ln: #fae2de;
   --ins-ln: #d6efdb;
+  --del-sel: #f2b5ad;
+  --ins-sel: #aedcb9;
   --hunk-bg: #efeff2;
   --note: #2459c9;
   --tip: #1e7a3c;
@@ -96,11 +98,13 @@
     --code: #303237;
     --gutter: #212226;
     --line-no: #a2a5ab;
-    --target: #4d4420;
+    --target: #2c4570;
     --del: #3e2624;
     --ins: #213426;
     --del-ln: #4a2c29;
     --ins-ln: #263d2c;
+    --del-sel: #6b3531;
+    --ins-sel: #2f5c3b;
     --hunk-bg: #2c2e34;
     --note: #7ea6f5;
     --tip: #6fc483;
@@ -490,7 +494,7 @@ main {
   border-bottom-color: var(--line-soft);
 }
 
-.chroma.joined {
+.chroma:is(.joined, [style]) {
   padding-block: 0;
 }
 
@@ -1317,11 +1321,17 @@ main {
   display: inline;
 }
 
+.chroma .line {
+  display: block;
+  margin: 0 -0.65rem;
+  padding-right: 0.65rem;
+}
+
 .chroma .ln {
   display: inline-block;
   -webkit-user-select: none;
   user-select: none;
-  margin: 0 0.9em 0 -0.65rem;
+  margin: 0 0.9em 0 0;
   padding: 0 0.6em 0 0.65rem;
   color: var(--line-no);
   text-decoration: none;
@@ -1352,13 +1362,16 @@ pre.chroma[style] {
 }
 
 pre.chroma[style] .cl {
-  max-width: calc(100% - var(--ln) - 1.5em);
+  max-width: calc(100% - var(--ln) - 1.5em - 0.65rem);
   vertical-align: top;
 }
 
 .chroma .ln:target {
   color: var(--fg);
   font-weight: 800;
+}
+
+.chroma .line:has(.ln:target) {
   background-color: var(--target);
 }
 
@@ -1951,8 +1964,6 @@ pre.chroma[style] .cl {
 
 .chroma.joined .line {
   display: flex;
-  margin: 0 -0.65rem;
-  padding: 0 0.65rem 0 0;
 }
 
 .chroma.joined .gd {
@@ -1992,6 +2003,23 @@ pre.chroma[style] .cl {
 .chroma.joined .line:has(.gu),
 .chroma.joined .line:has(.gu) .ln {
   background-color: var(--hunk-bg);
+}
+
+.chroma.joined .line:has(.ln:target) {
+  --sel: var(--target);
+}
+
+.chroma.joined .gd:has(.ln:target) {
+  --sel: var(--del-sel);
+}
+
+.chroma.joined .gi:has(.ln:target) {
+  --sel: var(--ins-sel);
+}
+
+.chroma.joined .line:has(.ln:target),
+.chroma.joined .line:has(.ln:target) .ln {
+  background-color: var(--sel);
 }
 
 header.subtitle h2 {
