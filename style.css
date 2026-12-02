@@ -173,8 +173,7 @@ kbd,
 }
 
 .chip code,
-.rel-sum-label,
-.commit-title > .commit-id::after {
+.rel-sum-label {
   font-family: var(--font-ui);
   font-variation-settings: "MONO" 0;
 }
@@ -864,10 +863,6 @@ main {
   vertical-align: calc(-0.15em + 0.5px);
 }
 
-.commit-title > .commit-id > svg {
-  vertical-align: calc(-0.15em - 1px);
-}
-
 .ref-menu-list a + a {
   border-top: 1px solid var(--line-soft);
 }
@@ -1353,7 +1348,7 @@ pre.chroma[style] .cl {
 
 .commit-meta {
   display: grid;
-  grid-template-columns: max-content 1fr max-content max-content;
+  grid-template-columns: max-content 1fr;
   column-gap: 0.65rem;
   padding: 0.6rem 0.75rem;
   border-top: 1px solid var(--line-soft);
@@ -1365,20 +1360,14 @@ pre.chroma[style] .cl {
   color: var(--fg);
 }
 
-.commit-meta > :nth-child(odd):not(.commit-parent) {
-  grid-column: 1;
-}
-
 .commit-parent a {
+  display: inline-flex;
+  align-items: baseline;
   --link: var(--muted);
 }
 
 .commit-parent {
-  display: grid;
-  align-self: end;
-  grid-column: span 2;
-  grid-template-columns: subgrid;
-  column-gap: 0.3em;
+  white-space: nowrap;
 }
 
 .commit-head {
@@ -1391,9 +1380,11 @@ pre.chroma[style] .cl {
   line-height: 1.45;
 }
 
-.commit-changes {
-  float: right;
-  margin: 0.33rem 0 0 0.65rem;
+.commit-top {
+  align-items: baseline;
+  gap: 0.2rem 0.65rem;
+  margin-bottom: 0.2rem;
+  color: var(--muted);
 }
 
 .commit-title {
@@ -1401,10 +1392,13 @@ pre.chroma[style] .cl {
   font-weight: 600;
 }
 
-.commit-title > .commit-id {
-  white-space: nowrap;
-  font-weight: 400;
-  color: var(--muted);
+.commit-top .commit-id {
+  display: flex;
+  align-items: baseline;
+}
+
+.commit-top svg {
+  align-self: center;
 }
 
 .commit-body {
@@ -1961,6 +1955,12 @@ pre.chroma[style] .cl {
   font-size: var(--text-xs);
 }
 
+.commit-files > .commit-changes {
+  margin-bottom: 0.15rem;
+  border-bottom: 1px solid var(--line-soft);
+  color: var(--muted);
+}
+
 .diff-head {
   font-size: var(--text-sm);
 }
@@ -2493,7 +2493,6 @@ a.brand,
 
 .commit-by::before,
 .rel-title::before,
-.commit-title > .commit-id::after,
 .dot::before {
   content: "\a0\b7\a0";
 }
@@ -2559,7 +2558,7 @@ a:is(.commit-id, .release-id) {
   --link: var(--muted);
 }
 
-:is(.commit-id, .release-id) > svg {
+:is(.commit-id, .release-id, .commit-parent a) > svg {
   flex-shrink: 0;
   margin-right: 0.3em;
 }

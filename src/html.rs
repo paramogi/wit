@@ -1288,17 +1288,26 @@ pub fn gen_commits(
     wrap_page(&title, Some(&nav), &body)
 }
 
-pub fn diff_stat(diff: &CommitDiff) -> String {
+fn diff_summary(diff: &CommitDiff) -> (String, String) {
     if diff.files.is_empty() {
-        return "no changes".to_string();
+        return ("no changes".to_string(), String::new());
     }
     let s = if diff.files.len() == 1 { "" } else { "s" };
-    format!(
-        "<strong>{}</strong> file{s} changed,&nbsp;<span class=\"color-green\">+{}</span>, <span class=\"color-red\">-{}</span>",
-        diff.files.len(),
-        diff.files.iter().map(|f| f.added).sum::<usize>(),
-        diff.files.iter().map(|f| f.removed).sum::<usize>()
+    (
+        format!("<strong>{}</strong> file{s} changed", diff.files.len()),
+        format!(
+            "<span class=\"color-green\">+{}</span>, <span class=\"color-red\">-{}</span>",
+            diff.files.iter().map(|f| f.added).sum::<usize>(),
+            diff.files.iter().map(|f| f.removed).sum::<usize>()
+        ),
     )
+}
+
+pub fn diff_stat(diff: &CommitDiff) -> String {
+    match diff_summary(diff) {
+        (files, totals) if totals.is_empty() => files,
+        (files, totals) => format!("{files},&nbsp;{totals}"),
+    }
 }
 
 fn break_long_words(text: &str) -> String {
@@ -1336,16 +1345,16 @@ pub fn gen_commit(
     let parents: Vec<String> = diff
         .parents
         .iter()
-        .map(|id| format!("<a href=\"../{id}\">{}</a>", &id[..7]))
+        .map(|id| format!("<a href=\"../{id}\">{}{}</a>", icon("git-commit"), &id[..7]))
         .collect();
     let parents = match parents.len() {
         0 => String::new(),
         1 => format!(
-            "<div class=\"commit-parent\"><span>parent</span><span>{}</span></div>\n",
+            "<span class=\"ml-auto commit-parent\">parent {}</span>",
             parents[0]
         ),
         _ => format!(
-            "<div class=\"commit-parent\"><span>parents</span><span>{}</span></div>\n",
+            "<span class=\"ml-auto commit-parent\">parents {}</span>",
             parents.join(", ")
         ),
     };
@@ -1368,8 +1377,8 @@ pub fn gen_commit(
         "\
 <div class=\"box commit-head\">\n\
 <div class=\"commit-msg\">\n\
-<div class=\"commit-changes\">{}</div>\n\
-<div class=\"commit-title\"><span class=\"commit-id\">{}{short}</span>{}</div>\n\
+<div class=\"flex flex-wrap commit-top\"><span class=\"commit-id\">{}{short}</span>{parents}</div>\n\
+<div class=\"commit-title\">{}</div>\n\
 {message_body}\
 </div>\n\
 <div class=\"commit-meta\">\n\
@@ -1377,11 +1386,9 @@ pub fn gen_commit(
 <div>{} &lt;{}&gt; on {}</div>\n\
 <div>committer</div>\n\
 <div>{} &lt;{}&gt; on {}</div>\n\
-{parents}\
 </div>\n\
 </div>\n\
 ",
-        diff_stat(diff),
         icon("git-commit"),
         break_long_words(&commit.summary),
         escape_str(&commit.author_name),
@@ -1391,18 +1398,19 @@ pub fn gen_commit(
         escape_str(&commit.committer_email),
         format_zoned(&commit.committer_date, format)
     );
-    if !diff.files.is_empty() {
-        body.push_str("<div class=\"box joined commit-files\">\n");
-        for (n, file) in diff.files.iter().enumerate() {
-            body.push_str(&format!(
-                "<div class=\"flex items-center gap\">{}<a href=\"#diff-{n}\">{}</a><div class=\"ml-auto diff-stat\">{}</div></div>\n",
-                status_icon(file.status),
-                change_path(file),
-                file_stat(file)
-            ));
-        }
-        body.push_str("</div>\n");
+    let (changed, totals) = diff_summary(diff);
+    body.push_str(&format!(
+        "<div class=\"box joined commit-files\">\n<div class=\"flex items-center gap commit-changes\"><span>{changed}</span><span class=\"ml-auto\">{totals}</span></div>\n"
+    ));
+    for (n, file) in diff.files.iter().enumerate() {
+        body.push_str(&format!(
+            "<div class=\"flex items-center gap\">{}<a href=\"#diff-{n}\">{}</a><div class=\"ml-auto diff-stat\">{}</div></div>\n",
+            status_icon(file.status),
+            change_path(file),
+            file_stat(file)
+        ));
     }
+    body.push_str("</div>\n");
     for (n, file) in diff.files.iter().enumerate() {
         body.push_str(&format!(
             "\
