@@ -596,50 +596,44 @@ pub fn gen_summary(
     body.push_str("</div>\n");
 
     write_briefs(&mut body, repo);
-    if repo.branches.len() > 1 {
-        let rows: String = repo
-            .branches
-            .iter()
-            .take(SUMMARY_REF_COUNT)
-            .map(|r| {
-                let info = format!(
-                    "<span class=\"commit-id\">{}</span><span class=\"dot\"></span>{}",
-                    &r.id[..7],
-                    escape_str(&r.summary)
-                );
-                side_ref_row(r, &info, &fold_links(r, counts[&r.dir], ""))
-            })
-            .collect();
-        write_side_list(&mut body, Tab::Branches, &rows);
-    }
-    if !repo.tags.is_empty() {
-        let rows: String = repo
-            .tags
-            .iter()
-            .take(SUMMARY_REF_COUNT)
-            .map(|r| {
-                side_ref_row(
-                    r,
-                    &escape_str(r.message()),
-                    &(tree_link(r, "") + &release_link(repo, &r.name, "")),
-                )
-            })
-            .collect();
-        write_side_list(&mut body, Tab::Tags, &rows);
-    }
-    if !repo.releases.is_empty() {
-        let rows: String = repo
-            .releases
-            .iter()
-            .take(SUMMARY_REF_COUNT)
-            .enumerate()
-            .map(|(n, release)| {
-                let href = format!("{}#release-{}", Tab::Releases.href(""), n + 1);
-                side_row(&icon("release"), &href, &release.tag, &release.date)
-            })
-            .collect();
-        write_side_list(&mut body, Tab::Releases, &rows);
-    }
+    let rows: String = repo
+        .branches
+        .iter()
+        .take(SUMMARY_REF_COUNT)
+        .map(|r| {
+            let info = format!(
+                "<span class=\"commit-id\">{}</span><span class=\"dot\"></span>{}",
+                &r.id[..7],
+                escape_str(&r.summary)
+            );
+            side_ref_row(r, &info, &fold_links(r, counts[&r.dir], ""))
+        })
+        .collect();
+    write_side_list(&mut body, Tab::Branches, &rows);
+    let rows: String = repo
+        .tags
+        .iter()
+        .take(SUMMARY_REF_COUNT)
+        .map(|r| {
+            side_ref_row(
+                r,
+                &escape_str(r.message()),
+                &(tree_link(r, "") + &release_link(repo, &r.name, "")),
+            )
+        })
+        .collect();
+    write_side_list(&mut body, Tab::Tags, &rows);
+    let rows: String = repo
+        .releases
+        .iter()
+        .take(SUMMARY_REF_COUNT)
+        .enumerate()
+        .map(|(n, release)| {
+            let href = format!("{}#release-{}", Tab::Releases.href(""), n + 1);
+            side_row(&icon("release"), &href, &release.tag, &release.date)
+        })
+        .collect();
+    write_side_list(&mut body, Tab::Releases, &rows);
     body.push_str("</aside>\n</div>\n");
 
     wrap_page(&repo.name, Some(&nav), &body)
@@ -675,6 +669,14 @@ fn side_ref_row(git_ref: &RefInfo, info: &str, links: &str) -> String {
 
 fn write_side_list(body: &mut String, tab: Tab, rows: &str) {
     let label = tab.label();
+    let content = if rows.is_empty() {
+        format!("<div class=\"px side-empty\">no {label} yet</div>\n")
+    } else {
+        format!(
+            "{rows}<div class=\"row side-all px\">\n<a class=\"row-link\" href=\"{}\">all {label}</a>\n</div>\n",
+            tab.href("")
+        )
+    };
     body.push_str(&format!(
         "\
 <div>\n\
@@ -682,14 +684,10 @@ fn write_side_list(body: &mut String, tab: Tab, rows: &str) {
 <h2>{label}</h2>\n\
 </header>\n\
 <div class=\"box p-0 side-list\">\n\
-{rows}\
-<div class=\"row side-all px\">\n\
-<a class=\"row-link\" href=\"{}\">all {label}</a>\n\
+{content}\
 </div>\n\
 </div>\n\
-</div>\n\
-",
-        tab.href("")
+"
     ));
 }
 

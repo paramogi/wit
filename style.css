@@ -1516,6 +1516,12 @@ pre.chroma[style] .cl {
   padding-left: 0.65rem;
 }
 
+.side-empty {
+  padding-block: 0.5rem;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
 .side-all a {
   font-size: var(--text-sm);
   --link: var(--muted);
