@@ -632,7 +632,7 @@ pub fn gen_summary(
                 &r.name,
                 &href,
                 &escape_str(r.message()),
-                &(tree_link(r, "") + &release_link(repo, &r.name, "")),
+                &tree_link(r, ""),
                 &r.date,
             )
         })
@@ -776,8 +776,7 @@ pub fn gen_tags(
                 (text.clone(), text)
             }
         };
-        let links = fold_links(git_ref, counts[&git_ref.dir], "../")
-            + &release_link(repo, &git_ref.name, "../");
+        let links = fold_links(git_ref, counts[&git_ref.dir], "../");
         let meta = format!("{} new commit{}", log.new, plural(log.new));
         let more = if log.new > log.shown.len() {
             format!(
@@ -848,20 +847,6 @@ fn fold_links(git_ref: &RefInfo, commits: usize, prefix: &str) -> String {
         Tab::Commits.href(&git_ref.dir),
         icon("git-commit"),
         commit_count(commits)
-    )
-}
-
-fn release_link(repo: &RepoInfo, tag: &str, prefix: &str) -> String {
-    let Some(n) = repo.releases.iter().position(|r| r.tag == tag) else {
-        return String::new();
-    };
-    let files = repo.releases[n].files.len() + ARCHIVE_FORMATS.len();
-    format!(
-        "<a class=\"flex items-center release-id\" href=\"{prefix}{}#release-{}\">{}<span>{files} file{}</span></a>",
-        Tab::Releases.href(""),
-        n + 1,
-        icon("release"),
-        plural(files)
     )
 }
 
