@@ -711,9 +711,12 @@ pub fn gen_branches(
     for (i, git_ref) in branch_order(repo).iter().enumerate() {
         let log = &logs[&git_ref.dir];
         let caption = if log.new > 0 {
-            format!("not on {}", escape_str(head))
+            (
+                format!("not on {head}"),
+                format!("not on <a href=\"#branch-1\">{}</a>", escape_str(head)),
+            )
         } else {
-            "newest commits".to_string()
+            ("newest commits".to_string(), "newest commits".to_string())
         };
         let parts: Vec<String> = [("ahead", log.new), ("behind", log.behind)]
             .iter()
@@ -746,8 +749,22 @@ pub fn gen_tags(
     for (i, git_ref) in repo.tags.iter().enumerate() {
         let log = &logs[&git_ref.dir];
         let caption = match &log.since {
-            Some(older) => format!("{} since {}", commit_noun(log.new), escape_str(older)),
-            None => format!("{} in all", commit_noun(log.new)),
+            Some(older) => {
+                let n = repo.tags.iter().position(|t| &t.name == older).unwrap_or(0);
+                (
+                    format!("{} since {older}", commit_noun(log.new)),
+                    format!(
+                        "{} since <a href=\"#tag-{}\">{}</a>",
+                        commit_noun(log.new),
+                        n + 1,
+                        escape_str(older)
+                    ),
+                )
+            }
+            None => {
+                let text = format!("{} in all", commit_noun(log.new));
+                (text.clone(), text)
+            }
         };
         let links = fold_links(git_ref, counts[&git_ref.dir], "../")
             + &release_link(repo, &git_ref.name, "../");
@@ -838,7 +855,7 @@ fn release_link(repo: &RepoInfo, tag: &str, prefix: &str) -> String {
     )
 }
 
-fn fold_body(caption: &str, links: &str, log: &RefLog, more: &str) -> String {
+fn fold_body(caption: &(String, String), links: &str, log: &RefLog, more: &str) -> String {
     let commits: String = log
         .shown
         .iter()
@@ -852,9 +869,11 @@ fn fold_body(caption: &str, links: &str, log: &RefLog, more: &str) -> String {
         .collect();
     format!(
         "\
-<div class=\"f-top\"><span class=\"truncate\" title=\"{caption}\">{caption}</span><span class=\"f-links\">{links}</span></div>\n\
+<div class=\"f-top\"><span class=\"truncate\" title=\"{}\">{}</span><span class=\"f-links\">{links}</span></div>\n\
 <ol class=\"f-commits\">\n{commits}</ol>\n{more}\
-"
+",
+        escape_str(&caption.0),
+        caption.1
     )
 }
 
