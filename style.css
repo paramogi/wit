@@ -241,8 +241,6 @@ label {
   font-size: var(--text-base);
   color: inherit;
   background-color: var(--code);
-  -webkit-user-select: none;
-  user-select: none;
   --fit-bg: var(--code);
 }
 
@@ -276,7 +274,7 @@ label {
 }
 
 .ref-btn:hover,
-.ref-menu:has(> :is(:popover-open, .ref-toggle:checked)) > .ref-btn {
+.ref-menu:has(> :popover-open) > .ref-btn {
   background-color: var(--active);
   --fit-bg: var(--active);
 }
@@ -286,11 +284,11 @@ label {
 }
 
 .ref-btn svg:last-child,
-.ref-menu:has(> :is(:popover-open, .ref-toggle:checked)) .ref-btn svg:nth-last-child(2) {
+.ref-menu:has(> :popover-open) .ref-btn svg:nth-last-child(2) {
   display: none;
 }
 
-.ref-menu:has(> :is(:popover-open, .ref-toggle:checked)) .ref-btn svg:last-child {
+.ref-menu:has(> :popover-open) .ref-btn svg:last-child {
   display: inline;
 }
 
@@ -384,7 +382,6 @@ a.brand:hover {
 
 main {
   padding-bottom: 3rem;
-  timeline-scope: --switch;
 }
 
 .site-footer {
@@ -458,19 +455,33 @@ main {
   background-color: var(--surface);
 }
 
-:has(> .sticky) {
-  view-timeline: --stuck block;
-  view-timeline-inset: 0px;
-}
+@media (width >= 60em) {
+  :has(> .sticky) {
+    view-timeline: --stuck block;
+    view-timeline-inset: 0px;
+  }
 
-.sticky {
-  position: sticky;
-  top: 0;
-  z-index: 2;
+  .sticky {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+
+  .log-date {
+    position: sticky;
+    top: 1.1rem;
+  }
+
+  @supports (animation-timeline: view()) {
+    .sticky {
+      animation: stuck-top linear both;
+      animation-timeline: --stuck;
+      animation-range: exit-crossing -1px exit-crossing 0%;
+    }
+  }
 }
 
 .summary-tree .ref-bar {
-  position: static;
   margin-top: 0;
 }
 
@@ -616,8 +627,7 @@ main {
 }
 
 .view-switch {
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 1;
   width: var(--switch-w);
   height: var(--switch-h);
@@ -632,19 +642,9 @@ main {
   font-size: var(--text-sm);
 }
 
-.action-code .view-switch {
-  top: var(--bar-h);
-}
-
 .view-switch + .file-head {
   margin-top: calc(-1 * var(--switch-h));
   margin-right: var(--switch-w);
-  view-timeline: --switch block;
-  view-timeline-inset: 0px;
-}
-
-.action-code .view-switch + .file-head {
-  view-timeline-inset: var(--bar-h) 0px;
 }
 
 .view-switch + .file-head > .file-sizes {
@@ -659,90 +659,12 @@ main {
   border-radius: 0 var(--radius) 0 0;
 }
 
-@supports (animation-timeline: view()) {
-  .sticky {
-    animation: stuck-top linear both;
-    animation-timeline: --stuck;
-    animation-range: exit-crossing -1px exit-crossing 0%;
-  }
-
-  .action-code .ref-bar {
-    animation:
-      stuck-top linear both,
-      switch-under linear both;
-    animation-timeline: --stuck, --switch;
-    animation-range:
-      exit-crossing -1px exit-crossing 0%,
-      exit-crossing -1px exit-crossing 0%;
-  }
-
-  .view-switch {
-    animation: switch-shadow linear both;
-    animation-timeline: --switch;
-    animation-range: exit-crossing -1px exit-crossing 0%;
-  }
-
-  .view-switch > :first-child,
-  .view-switch > :last-child {
-    animation-timeline: --switch;
-    animation-range: exit-crossing -1px exit-crossing 0%;
-    animation-fill-mode: both;
-    animation-timing-function: linear;
-  }
-
-  .view-switch > :first-child {
-    animation-name: switch-left;
-  }
-
-  .view-switch > :last-child {
-    animation-name: switch-right;
-  }
-}
-
 @keyframes stuck-top {
   to {
     border-top-left-radius: 0;
     border-top-right-radius: 0;
     border-bottom-color: var(--line);
     box-shadow: var(--stuck-shadow);
-  }
-}
-
-@keyframes switch-under {
-  to {
-    border-bottom-right-radius: 0;
-    clip-path: polygon(
-      -100vw -100vh,
-      calc(100% + 100vw) -100vh,
-      calc(100% + 100vw) 100%,
-      calc(100% - var(--switch-w)) 100%,
-      calc(100% - var(--switch-w)) calc(100% + 100vh),
-      -100vw calc(100% + 100vh)
-    );
-  }
-}
-
-@keyframes switch-shadow {
-  to {
-    box-shadow: var(--stuck-shadow);
-  }
-}
-
-@keyframes switch-left {
-  to {
-    border-top-left-radius: 0;
-    border-bottom-left-radius: var(--radius);
-    border-bottom-width: 1px;
-    padding-bottom: 0.15rem;
-  }
-}
-
-@keyframes switch-right {
-  to {
-    border-top-right-radius: 0;
-    border-bottom-right-radius: var(--radius);
-    border-bottom-width: 1px;
-    padding-bottom: 0.15rem;
   }
 }
 
@@ -782,37 +704,8 @@ main {
 
 .ref-menu:not(.ref-more) > .ref-menu-list {
   width: max-content;
-  min-width: 100%;
+  min-width: anchor-size(width);
   margin-top: 0.45rem;
-}
-
-.ref-drop {
-  display: none;
-  position: absolute;
-  top: 100%;
-  left: 0;
-  z-index: 3;
-}
-
-.ref-toggle:checked ~ .ref-drop {
-  display: flex;
-}
-
-.ref-toggle:focus-visible + .ref-btn {
-  outline: 2px solid var(--muted);
-  outline-offset: 2px;
-}
-
-.ref-backdrop {
-  display: none;
-  position: fixed;
-  inset: 3rem 0;
-  z-index: 1;
-  -webkit-tap-highlight-color: transparent;
-}
-
-body:has(.ref-toggle:checked) .ref-backdrop {
-  display: block;
 }
 
 .ref-more .ref-menu-list {
@@ -1738,6 +1631,7 @@ pre.chroma[style] .cl {
 .ref-bar {
   container: ref-bar / inline-size;
   height: 2.725rem;
+  overflow: clip;
   white-space: nowrap;
   --fit-bg: var(--surface);
 }
@@ -1898,9 +1792,7 @@ pre.chroma[style] .cl {
 }
 
 .log-date {
-  position: sticky;
   white-space: nowrap;
-  top: calc(var(--bar-h) + 1.1rem);
   float: left;
   width: var(--date-gutter);
   margin-left: calc(-1 * var(--date-gutter));
@@ -2986,24 +2878,5 @@ mtr > mtd:last-child {
 
   .nav-icons a[aria-current] > svg {
     color: var(--fg);
-  }
-
-  .sticky,
-  .view-switch,
-  .action-code .view-switch {
-    position: relative;
-    top: 0;
-  }
-
-  .log-date {
-    position: static;
-  }
-
-  .sticky,
-  .action-code .ref-bar,
-  .view-switch,
-  .view-switch > :first-child,
-  .view-switch > :last-child {
-    animation: none;
   }
 }
