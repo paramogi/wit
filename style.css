@@ -419,7 +419,7 @@ main {
 }
 
 .gap-2 {
-  gap: 1.3rem;
+  gap: var(--icon-gap);
 }
 
 .ml-auto {
@@ -1576,7 +1576,7 @@ pre.chroma[style] .cl {
     "desc desc" 1fr
     "links links" auto / minmax(0, 1fr) auto;
   align-items: baseline;
-  column-gap: 0.5rem;
+  column-gap: var(--icon-gap);
   padding: 0.5rem 0.75rem 0;
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -1667,12 +1667,12 @@ pre.chroma[style] .cl {
   .row.rel-file {
     display: grid;
     grid-template-columns: minmax(0, 1fr) max-content;
-    gap: 0.15rem 0.65rem;
+    gap: 0.15rem var(--icon-gap);
   }
 
   .rel-file .rel-sum {
     grid-area: 2 / 1 / auto / -1;
-    margin-left: calc(16px + 0.65rem);
+    margin-left: calc(16px + var(--icon-gap));
     white-space: normal;
     overflow-wrap: anywhere;
   }
@@ -1806,6 +1806,7 @@ pre.chroma[style] .cl {
 
 .ref-commit {
   flex: 1 1 0;
+  gap: var(--icon-gap);
   min-width: 0;
 }
 
@@ -1892,7 +1893,7 @@ pre.chroma[style] .cl {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 10rem 6.5rem 12rem;
     grid-template-areas: "summary author time stat";
-    column-gap: 1rem;
+    column-gap: var(--icon-gap);
     align-items: center;
     padding-block: 0.55rem;
   }
@@ -1909,6 +1910,7 @@ pre.chroma[style] .cl {
   .action-commits .commit-row .commit-by > :last-child {
     grid-area: time;
     margin-left: 0;
+    padding-left: 0;
   }
 
   .action-commits .commit-row .commit-stat {
@@ -2012,11 +2014,15 @@ header.subtitle h2 .count {
 
 @media only screen and (min-width: 701px) {
   .f-list:has(.f-note:empty) {
-    grid-template-columns: max-content minmax(0, 1fr) max-content max-content max-content;
+    grid-template-columns: max-content minmax(0, 1fr) max-content max-content;
+  }
+
+  .f-note:empty {
+    display: none;
   }
 
   .f-meta {
-    margin-right: calc(-1 * var(--col-gap));
+    margin-inline: calc(var(--icon-gap) - var(--col-gap)) calc(-1 * var(--col-gap));
   }
 
   .f-date::before {
@@ -2096,6 +2102,7 @@ header.subtitle h2 .count {
 .f-side {
   grid-column: 4 / -1;
   justify-self: end;
+  margin-left: calc(var(--icon-gap) - var(--col-gap));
   --link: var(--muted);
 }
 
@@ -2108,7 +2115,7 @@ header.subtitle h2 .count {
 }
 
 .f-since {
-  gap: 0.25em;
+  gap: var(--icon-gap);
   min-width: 0;
 }
 
@@ -2148,7 +2155,7 @@ header.subtitle h2 .count {
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 0.3rem 1.5rem;
+  gap: 0.3rem var(--icon-gap);
   margin: 0;
   padding: 0.4rem 0.75rem 0.15rem var(--indent);
   font-size: var(--text-xs);
@@ -2218,7 +2225,7 @@ summary.f-top:hover {
 .f-commits li {
   display: flex;
   align-items: baseline;
-  gap: var(--col-gap);
+  gap: var(--icon-gap);
   min-width: 0;
   padding: 0.35rem 0.75rem 0.35rem var(--indent);
   font-size: var(--text-sm);
@@ -2299,6 +2306,7 @@ summary.f-top:hover {
     justify-self: stretch;
     justify-content: space-between;
     column-gap: var(--col-gap);
+    margin-left: 0;
   }
 
   .f-side .dot {
@@ -2507,10 +2515,11 @@ a.brand,
 
 .commit-by > :last-child {
   margin-left: auto;
-  padding-left: 0.65rem;
+  padding-left: var(--icon-gap);
 }
 
 :is(a, span).gap,
+.side-ref .gap,
 .f-ref {
   gap: var(--icon-gap);
 }
@@ -2589,7 +2598,7 @@ a:is(.commit-id, .release-id) {
 }
 
 .chips > .chip {
-  margin-left: 0.65rem;
+  margin-left: var(--icon-gap);
 }
 
 .chips > :last-child {
@@ -2598,7 +2607,7 @@ a:is(.commit-id, .release-id) {
 
 .commit-row .commit-line .ref-more {
   flex: none;
-  margin-left: 0.65rem;
+  margin-left: var(--icon-gap);
   white-space: nowrap;
 }
 
@@ -2616,7 +2625,7 @@ a:is(.commit-id, .release-id) {
 @keyframes more-needed {
   0% {
     max-width: 10rem;
-    margin-left: 0.65rem;
+    margin-left: var(--icon-gap);
     overflow-x: visible;
     visibility: visible;
   }
@@ -2805,7 +2814,7 @@ mtr > mtd:last-child {
     content: "/";
     display: block;
     flex-shrink: 0;
-    margin: 0 0.25rem;
+    margin: 0 var(--icon-gap);
     font-family: var(--font-ui);
     font-size: var(--text-base);
     font-weight: 300;
