@@ -1243,9 +1243,9 @@ pub fn gen_commits(
     let mut body = format!(
         "\
 <div class=\"log\">\n\
-<div class=\"box sticky flex items-center gap flex-wrap m-0\">\n\
+<div class=\"box sticky flex items-center gap m-0\">\n\
 {}\
-<div class=\"ml-auto\">{count}</div>\n\
+<div class=\"ml-auto log-count\">{count}</div>\n\
 </div>\n\
 ",
         ref_menu(repo, git_ref, &repo_root, Tab::Commits, "", "page")
@@ -2070,7 +2070,7 @@ fn write_commit_row(
     body.push_str(&format!(
         "\
 <div class=\"box m-0 row commit-row{joined}\">\n\
-<div class=\"flex flex-wrap items-center gap text-xs\">\n\
+<div class=\"flex flex-wrap items-center gap text-xs commit-info\">\n\
 <a href=\"{href}\" class=\"commit-id row-link\">{}{}</a>\n\
 <div class=\"flex items-center commit-by\">\n\
 <span class=\"truncate\">{}</span>\n\

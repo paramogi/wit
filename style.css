@@ -948,6 +948,11 @@ main {
   --link: var(--muted);
 }
 
+.commit-info {
+  height: 1lh;
+  overflow: hidden;
+}
+
 .commit-stat {
   display: flex;
   flex-wrap: wrap;
@@ -2493,7 +2498,13 @@ a.brand,
   content: "\a0\b7\a0";
 }
 
+.log-count {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .commit-by {
+  max-width: calc(100% - 5rem);
   margin-left: -0.65rem;
 }
 
@@ -2641,6 +2652,10 @@ a:is(.commit-id, .release-id) {
     width: auto;
     margin: 0 0 0.5rem;
     padding-top: 0;
+  }
+
+  .commit-stat {
+    display: none;
   }
 }
 
