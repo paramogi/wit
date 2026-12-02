@@ -2493,10 +2493,6 @@ a.brand,
   margin-left: -0.65rem;
 }
 
-.commit-id {
-  font-size: var(--text-sm);
-}
-
 .commit-link {
   display: flex;
   align-items: baseline;
