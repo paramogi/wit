@@ -1334,7 +1334,6 @@ main {
 }
 
 pre.chroma[style] {
-  padding-block: 0;
   background-image: linear-gradient(
     to right,
     var(--gutter) calc(0.65rem + var(--ln) + 0.6em),
@@ -1703,6 +1702,7 @@ pre.chroma[style] .cl {
 }
 
 .ref-bar {
+  container: ref-bar / inline-size;
   height: 2.725rem;
   overflow: clip;
   white-space: nowrap;
@@ -1829,6 +1829,22 @@ pre.chroma[style] .cl {
   width: fit-content;
   max-width: 100%;
   font-weight: 500;
+}
+
+@container ref-bar (width < 36rem) {
+  .ref-bar > .ref-menu {
+    max-width: none;
+  }
+
+  .ref-commit {
+    flex: none;
+    gap: 0;
+    margin-left: auto;
+  }
+
+  .ref-commit .commit-link > .truncate {
+    display: none;
+  }
 }
 
 .up-row .tree-path a {
