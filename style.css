@@ -309,8 +309,13 @@ a {
 }
 
 a:hover {
+  --dot: var(--fg);
   color: var(--fg);
   text-decoration-line: underline;
+}
+
+a:hover :is(.color-green, .color-red, .color-orange) svg {
+  color: color-mix(in srgb, currentColor 65%, var(--fg));
 }
 
 a,
@@ -1058,7 +1063,16 @@ main {
 
 :is(.tree-path, .branch-name, .rel-name) svg {
   flex-shrink: 0;
-  color: var(--muted);
+  color: var(--dot, var(--muted));
+}
+
+:is(.tree-path, .branch-name, .rel-name) > :is(a, span) {
+  min-width: 0;
+}
+
+
+.tree-path a:hover svg:has(use[href="#icon.file-directory"]) {
+  color: color-mix(in srgb, var(--folder) 65%, var(--fg));
 }
 
 .tree-path svg:has(use[href="#icon.file-directory"]) {
@@ -2171,7 +2185,7 @@ header.subtitle h2 .count {
 .f-links a svg {
   align-self: center;
   margin: 0;
-  color: var(--muted);
+  color: var(--dot, var(--muted));
 }
 
 summary.f-top {
@@ -2393,7 +2407,7 @@ summary.f-top:hover {
 
 .doc-link svg {
   align-self: center;
-  color: var(--muted);
+  color: var(--dot, var(--muted));
 }
 
 .doc-link[aria-current]:hover,
@@ -2542,10 +2556,6 @@ a.brand,
 
 .commit-link > :is(svg, .commit-id, .dot) {
   color: var(--dot, var(--muted));
-}
-
-.commit-link:hover {
-  --dot: var(--fg);
 }
 
 .commit-link > :is(.commit-id, .dot) {

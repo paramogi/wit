@@ -650,7 +650,7 @@ fn side_row(icon: &str, href: &str, name: &str, date: &DateTime<FixedOffset>) ->
     format!(
         "\
 <section class=\"flex items-center gap-2 px row tree-row border-b\">\n\
-<div class=\"branch-name flex-1 flex items-center gap\">{icon}<a class=\"truncate row-link\" href=\"{href}\">{}</a></div>\n\
+<div class=\"branch-name flex-1 flex items-center\"><a class=\"flex items-center gap row-link\" href=\"{href}\">{icon}<span class=\"truncate\">{}</span></a></div>\n\
 {}\
 </section>\n\
 ",
@@ -663,7 +663,7 @@ fn side_ref_row(git_ref: &RefInfo, href: &str, info: &str, links: &str) -> Strin
     format!(
         "\
 <section class=\"px row tree-row border-b side-ref\">\n\
-<div class=\"flex items-center gap\"><div class=\"branch-name flex-1 flex items-center gap\">{}<a class=\"truncate row-link\" href=\"{href}\">{}</a></div><span class=\"f-links\">{links}</span></div>\n\
+<div class=\"flex items-center gap\"><div class=\"branch-name flex-1 flex items-center\"><a class=\"flex items-center gap row-link\" href=\"{href}\">{}<span class=\"truncate\">{}</span></a></div><span class=\"f-links\">{links}</span></div>\n\
 <div class=\"flex items-center gap text-xs side-ref-info\"><span class=\"flex-1 truncate\">{info}</span><span>{}</span></div>\n\
 </section>\n\
 ",
@@ -987,13 +987,13 @@ fn release_row(
     format!(
         "\
 <div class=\"flex items-center gap-2 px row tree-row border-b rel-file\">\n\
-<div class=\"flex-1 flex items-center gap rel-name\">{}<a class=\"truncate row-link\" download=\"{}\" href=\"{href}\">{}</a></div>\n\
+<div class=\"flex-1 flex items-center rel-name\"><a class=\"flex items-center gap row-link\" download=\"{}\" href=\"{href}\">{}<span class=\"truncate\">{}</span></a></div>\n\
 <div class=\"truncate rel-sum\"><span class=\"rel-sum-label\">sha256</span> {sha256}</div>\n\
 <div class=\"rel-size\">{}</div>\n\
 </div>\n\
 ",
-        icon(icon_name),
         escape_str(download),
+        icon(icon_name),
         escape_str(label),
         format_bytes(*bytes)
     )
@@ -1414,7 +1414,7 @@ pub fn gen_commit(
     ));
     for (n, file) in diff.files.iter().enumerate() {
         body.push_str(&format!(
-            "<div class=\"flex items-center gap\">{}<a href=\"#diff-{n}\">{}</a><div class=\"ml-auto diff-stat\">{}</div></div>\n",
+            "<div class=\"flex items-center gap\"><a class=\"flex items-center gap\" href=\"#diff-{n}\">{}<span>{}</span></a><div class=\"ml-auto diff-stat\">{}</div></div>\n",
             status_icon(file.status),
             change_path(file),
             file_stat(file)
@@ -1426,7 +1426,7 @@ pub fn gen_commit(
             "\
 <div>\n\
 <div id=\"diff-{n}\" class=\"box sticky flex items-center diff-head\">\n\
-<div class=\"flex-1 flex items-center gap\">{}<a href=\"#diff-{n}\">{}</a></div>\n\
+<div class=\"flex-1 flex items-center\"><a class=\"flex items-center gap\" href=\"#diff-{n}\">{}<span>{}</span></a></div>\n\
 <div class=\"diff-stat\">{}</div>\n\
 </div>\n\
 ",
@@ -1962,9 +1962,8 @@ fn write_listing(
         body.push_str(&format!(
             "\
 <div class=\"flex items-center gap-2 px row tree-row border-b up-row\">\n\
-<div class=\"flex-1 tree-path flex items-center gap\">\n\
-{}\n\
-<a class=\"truncate row-link\" href=\"../\" title=\"parent folder\">..</a>\n\
+<div class=\"flex-1 tree-path flex items-center\">\n\
+<a class=\"flex items-center gap row-link\" href=\"../\" title=\"parent folder\">{}<span class=\"truncate\">..</span></a>\n\
 </div>\n\
 </div>\n\
 ",
@@ -1974,15 +1973,19 @@ fn write_listing(
     for entry in &dir.entries {
         let name = &entry.name;
         let path = join_path(&dir.path, name);
-        let link = |href: String, text: String| {
+        let link = |icon_name: &str, href: String, text: String| {
             format!(
-                "<a class=\"truncate row-link\" href=\"{}\">{text}</a>",
-                escape_str(&href)
+                "<a class=\"flex items-center gap row-link\" href=\"{}\">{}<span class=\"truncate\">{text}</span></a>",
+                escape_str(&href),
+                icon(icon_name)
             )
         };
-        let leads = |text: String| match path_href(git_ref, repo_root, &path) {
-            Some(href) => link(href, text),
-            None => format!("<span class=\"truncate\">{text}</span>"),
+        let leads = |icon_name: &str, text: String| match path_href(git_ref, repo_root, &path) {
+            Some(href) => link(icon_name, href, text),
+            None => format!(
+                "<span class=\"flex items-center gap\">{}<span class=\"truncate\">{text}</span></span>",
+                icon(icon_name)
+            ),
         };
         let last_change = match last.get(&path) {
             Some(commit) => format!(
@@ -1995,29 +1998,27 @@ fn write_listing(
                     .to_string()
             }
         };
-        let (icon_name, name) = if entry.is_dir {
+        let name = if entry.is_dir {
             let href = percent_encode(&format!("{tree_dir}{name}/"));
-            ("file-directory", link(href, escape_str(name)))
+            link("file-directory", href, escape_str(name))
         } else if let Some(target) = &entry.link {
             let text = format!("{} &rarr; {}", escape_str(name), escape_str(target));
-            ("file-symlink-file", leads(text))
+            leads("file-symlink-file", text)
         } else if let Some(commit) = &entry.commit {
             let text = format!("{} @ {}", escape_str(name), &commit[..7]);
-            ("file-submodule", leads(text))
+            leads("file-submodule", text)
         } else {
-            ("file", leads(escape_str(name)))
+            leads("file", escape_str(name))
         };
         body.push_str(&format!(
             "\
 <div class=\"flex items-center gap-2 px row tree-row border-b\">\n\
-<div class=\"flex-1 tree-path flex items-center gap\">\n\
-{}\n\
+<div class=\"flex-1 tree-path flex items-center\">\n\
 {name}\n\
 </div>\n\
 {last_change}\
 </div>\n\
-",
-            icon(icon_name)
+"
         ));
     }
     body.push_str("</div>\n");
