@@ -121,6 +121,14 @@ impl RefInfo {
     pub fn is_tag(&self) -> bool {
         self.dir.starts_with("tags/")
     }
+
+    pub fn message(&self) -> &str {
+        if self.title.is_empty() {
+            &self.summary
+        } else {
+            &self.title
+        }
+    }
 }
 
 pub struct Release {

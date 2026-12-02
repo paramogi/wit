@@ -1009,7 +1009,8 @@ main {
   text-decoration-thickness: 1px;
 }
 
-.commit-row {
+.commit-row,
+.side-ref {
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
@@ -2157,7 +2158,7 @@ header.subtitle h2 .count {
   font-size: var(--text-sm);
 }
 
-.f-links a {
+.f-links a.flex {
   align-items: baseline;
   gap: 0.35rem;
 }
@@ -2300,7 +2301,7 @@ summary.f-top:hover {
     flex-wrap: wrap-reverse;
   }
 
-  .f-links {
+  .f-top > .f-links {
     flex: 1 1 100%;
     justify-content: space-between;
   }
@@ -2313,7 +2314,7 @@ summary.f-top:hover {
     padding-block: 0;
   }
 
-  .f-links:has(> a:only-child) {
+  .f-top > .f-links:has(> a:only-child) {
     flex: 0 1 auto;
     margin-left: auto;
   }
@@ -2495,7 +2496,21 @@ a.brand,
   margin-left: -0.65rem;
 }
 
-.commit-by > :last-child {
+.side-ref .f-links {
+  flex-shrink: 0;
+  column-gap: 0.6rem;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  --link: var(--muted);
+}
+
+.side-ref-info {
+  padding-left: calc(16px + 0.65rem);
+  color: var(--muted);
+}
+
+.commit-by > :last-child,
+.side-ref-info > :last-child {
   flex-shrink: 0;
   white-space: nowrap;
 }
@@ -2598,6 +2613,7 @@ a:is(.commit-id, .release-id) {
 .tree-date,
 .rel-size,
 .commit-by > :last-child,
+.side-ref-info > :last-child,
 .summary-meta-val:has(> :is(.commit-id, .release-id)),
 .log-date,
 .repo-date,
