@@ -361,7 +361,8 @@ a.brand[aria-current] {
   font-size: var(--text-2xl);
 }
 
-a.brand:hover {
+a.brand:hover,
+#site_path > a:hover {
   text-decoration: none;
 }
 
