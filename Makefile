@@ -19,12 +19,17 @@ install: all
 	cp -f wit.1 ${DESTDIR}${MANPREFIX}/man1
 	chmod 644 ${DESTDIR}${MANPREFIX}/man1/wit.1
 
+install-nav:
+	mkdir -p ${DESTDIR}${PREFIX}/bin
+	cp -f contrib/nav ${DESTDIR}${PREFIX}/bin
+	chmod 755 ${DESTDIR}${PREFIX}/bin/nav
+
 uninstall:
-	rm -f ${DESTDIR}${PREFIX}/bin/wit
+	rm -f ${DESTDIR}${PREFIX}/bin/wit ${DESTDIR}${PREFIX}/bin/nav
 	rm -f ${DESTDIR}${MANPREFIX}/man1/wit.1
 	rm -rf ${DESTDIR}${DOCPREFIX}
 
 clean:
 	cargo clean
 
-.PHONY: all install uninstall clean
+.PHONY: all install install-nav uninstall clean

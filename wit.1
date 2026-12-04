@@ -8,6 +8,7 @@
 .Nm
 .Op Fl O Ar owner
 .Op Fl u Ar repo
+.Op Fl \-site-nav Ar file
 .Fl o Ar outdir
 .Ar repo ...
 .Sh DESCRIPTION
@@ -48,6 +49,16 @@ file is missing or empty.
 .It Fl o Ar outdir
 Write the site into
 .Ar outdir .
+.It Fl \-site-nav Ar file
+Put a bar of links above every page, read from
+.Ar file
+or, for
+.Ql - ,
+from standard input.
+Each line is a label and a url.
+The line whose url is
+.Ql \&.
+is wit's own tab and links to the index.
 .It Fl u Ar repo
 Rebuild only
 .Ar repo ,

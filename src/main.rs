@@ -5,7 +5,7 @@ mod repo_info;
 use anyhow::{Context, Result, bail};
 use html::{
     ARCHIVE_FORMATS, COMMITS_PER_PAGE, commits_page, diff_stat, gen_blob, gen_branches, gen_commit,
-    gen_commits, gen_index, gen_releases, gen_summary, gen_tags, gen_tree,
+    gen_commits, gen_index, gen_releases, gen_summary, gen_tags, gen_tree, set_site_nav,
 };
 use repo_info::{CommitInfo, RepoInfo, archive_name};
 use sha2::{Digest, Sha256};
@@ -13,18 +13,19 @@ use std::{
     collections::HashMap,
     env,
     fs::{self, File},
-    io::{ErrorKind, Read},
+    io::{self, ErrorKind, Read},
     iter,
     path::{Path, PathBuf},
     process,
 };
 
-const USAGE: &str = "usage: wit [-O owner] [-u repo.git] -o outdir repo.git...";
+const USAGE: &str = "usage: wit [-O owner] [-u repo.git] [--site-nav file] -o outdir repo.git...";
 
 struct Args {
     owner: Option<String>,
     out_dir: PathBuf,
     update: Option<String>,
+    site_nav: Option<String>,
     repos: Vec<String>,
 }
 
@@ -39,6 +40,7 @@ fn parse_args() -> Result<Args> {
     let mut owner = None;
     let mut out_dir = None;
     let mut update = None;
+    let mut site_nav = None;
     let mut repos = Vec::new();
     let mut args = env::args().skip(1);
     while let Some(arg) = args.next() {
@@ -46,6 +48,7 @@ fn parse_args() -> Result<Args> {
             "-O" => owner = Some(args.next().context(USAGE)?),
             "-o" => out_dir = Some(PathBuf::from(args.next().context(USAGE)?)),
             "-u" => update = Some(args.next().context(USAGE)?),
+            "--site-nav" => site_nav = Some(args.next().context(USAGE)?),
             s if s.starts_with('-') => bail!(USAGE),
             _ => repos.push(arg),
         }
@@ -58,6 +61,7 @@ fn parse_args() -> Result<Args> {
         owner,
         out_dir,
         update,
+        site_nav,
         repos,
     })
 }
@@ -162,6 +166,14 @@ fn page_clash(repo: &RepoInfo) -> Option<String> {
 
 fn run() -> Result<()> {
     let args = parse_args()?;
+    if let Some(path) = &args.site_nav {
+        let text = if path == "-" {
+            io::read_to_string(io::stdin()).context("site nav: stdin")?
+        } else {
+            fs::read_to_string(path).with_context(|| path.clone())?
+        };
+        set_site_nav(&text)?;
+    }
     let update = args
         .update
         .as_ref()

@@ -2367,6 +2367,32 @@ summary.f-top:hover {
   color: var(--fg);
 }
 
+.site-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.1rem;
+}
+
+.site-tabs:has(.tab-group) {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.tab-group {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.tab-group #site_path {
+  min-width: 0;
+}
+
+.tab-group .tab:not(:hover, :focus-visible) {
+  --link: var(--muted);
+  font-weight: 300;
+}
+
 .repo-tabs {
   display: flex;
   flex: 1 1 0;
@@ -2748,7 +2774,7 @@ mtr > mtd:last-child {
     display: flex;
   }
 
-  .topbar:has(> .repo-tabs) :is(#site_path, a.brand) {
+  .topbar:has(> .repo-tabs) :is(#site_path, a.brand, .site-tabs .tab) {
     font-size: var(--text-base);
   }
 
@@ -2766,6 +2792,11 @@ mtr > mtd:last-child {
     letter-spacing: 0;
     line-height: 1.5;
     color: var(--muted);
+  }
+
+  .site-tabs:has(.tab-group) > .tab,
+  .tab-group > .tab {
+    display: none;
   }
 
   .nav-btn {

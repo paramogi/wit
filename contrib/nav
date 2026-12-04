@@ -1,0 +1,6 @@
+#!/bin/sh
+exec wit --site-nav - "$@" <<NAV
+index <link>
+wit .
+extra page <link>
+NAV
