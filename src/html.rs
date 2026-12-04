@@ -16,6 +16,7 @@ use std::{
 static SITE_NAV: OnceLock<Vec<(String, String)>> = OnceLock::new();
 
 const BRAND: &str = "wit";
+const FOOTER: &str = "<footer class=\"site-footer\">powered by <a href=\"https://git.paramogi.world/wit/\">wit</a></footer>\n";
 
 const CLONE_URL_BASE: &str = "https://git.paramogi.world/";
 
@@ -510,17 +511,14 @@ fn wrap_page(title: &str, nav: Option<&RepoNav>, body: &str) -> String {
                 }
                 header.push_str("</nav>\n");
             }
-            (
-                nav.tab.main_class(),
-                "<footer class=\"site-footer\">powered by <a href=\"https://git.paramogi.world/wit/\">wit</a></footer>\n",
-            )
+            (nav.tab.main_class(), FOOTER)
         }
         None => {
             header.push_str(&site_nav("", None).unwrap_or_else(|| {
                 format!("<a class=\"brand\" aria-current=\"page\" href=\"./\">{BRAND}</a>\n")
             }));
             header.push_str("</div>\n");
-            ("action-index", "")
+            ("action-index", FOOTER)
         }
     };
     header.push_str("</header>\n");
