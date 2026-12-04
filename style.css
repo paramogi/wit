@@ -383,6 +383,7 @@ a.brand:hover,
 
 main {
   padding-bottom: 3rem;
+  timeline-scope: --switch;
 }
 
 .site-footer {
@@ -634,6 +635,66 @@ main {
   height: var(--switch-h);
   margin-left: auto;
   border-radius: 0 0 var(--radius) var(--radius);
+}
+
+@media (width >= 60em) {
+  .view-switch {
+    position: sticky;
+    top: 0;
+  }
+
+  .view-switch + .file-head {
+    view-timeline: --switch block;
+    view-timeline-inset: 0px;
+  }
+
+  @supports (animation-timeline: view()) {
+    .view-switch {
+      animation: switch-shadow linear both;
+      animation-timeline: --switch;
+      animation-range: exit-crossing -1px exit-crossing 0%;
+    }
+
+    .view-switch > :first-child,
+    .view-switch > :last-child {
+      animation-timeline: --switch;
+      animation-range: exit-crossing -1px exit-crossing 0%;
+      animation-fill-mode: both;
+      animation-timing-function: linear;
+    }
+
+    .view-switch > :first-child {
+      animation-name: switch-left;
+    }
+
+    .view-switch > :last-child {
+      animation-name: switch-right;
+    }
+  }
+}
+
+@keyframes switch-shadow {
+  to {
+    box-shadow: var(--stuck-shadow);
+  }
+}
+
+@keyframes switch-left {
+  to {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: var(--radius);
+    border-bottom-width: 1px;
+    padding-bottom: 0.15rem;
+  }
+}
+
+@keyframes switch-right {
+  to {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: var(--radius);
+    border-bottom-width: 1px;
+    padding-bottom: 0.15rem;
+  }
 }
 
 .view-switch label {
