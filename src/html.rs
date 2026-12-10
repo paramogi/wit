@@ -653,16 +653,11 @@ pub fn gen_summary(repo: &RepoInfo, last: &HashMap<String, &CommitInfo>) -> Stri
     body.push_str("</div>\n</div>\n");
 
     write_briefs(&mut body, repo);
-    let order = branch_order(repo);
-    let rows: String = repo
-        .branches
+    let rows: String = branch_order(repo)
         .iter()
         .take(SUMMARY_REF_COUNT)
-        .map(|r| {
-            let n = order
-                .iter()
-                .position(|b| b.dir == r.dir)
-                .unwrap_or_default();
+        .enumerate()
+        .map(|(n, r)| {
             let href = format!("{}#branch-{}", Tab::Branches.href(""), n + 1);
             let info = title_link(&format!("commits/{}", r.id), &r.summary);
             side_ref_row(&r.name, &href, &info, &tree_link(r, ""), &r.date)
@@ -793,7 +788,7 @@ pub fn gen_branches(
         let id = format!("branch-{}", i + 1);
         rows.push(ref_fold(git_ref, &id, &meta, &body));
     }
-    gen_refs(repo, Tab::Branches, &fold_page("default", &rows))
+    gen_refs(repo, Tab::Branches, &fold_page("default", "other", &rows))
 }
 
 pub fn gen_tags(
@@ -837,7 +832,7 @@ pub fn gen_tags(
         let id = format!("tag-{}", i + 1);
         rows.push(ref_fold(git_ref, &id, &meta, &body));
     }
-    gen_refs(repo, Tab::Tags, &fold_page("latest", &rows))
+    gen_refs(repo, Tab::Tags, &fold_page("latest", "others", &rows))
 }
 
 fn gen_refs(repo: &RepoInfo, tab: Tab, body: &str) -> String {
@@ -866,7 +861,7 @@ fn branch_order(repo: &RepoInfo) -> Vec<&RefInfo> {
     branches
 }
 
-fn fold_page(first: &str, rows: &[String]) -> String {
+fn fold_page(first: &str, rest: &str, rows: &[String]) -> String {
     let part = |name: &str, rows: &[String]| {
         format!(
             "<div class=\"file-box refs-box\">\n{}<div class=\"box p-0 f-list\">\n{}</div>\n</div>\n",
@@ -877,7 +872,7 @@ fn fold_page(first: &str, rows: &[String]) -> String {
     let (head, others) = rows.split_at(rows.len().min(1));
     let mut page = part(first, head);
     if !others.is_empty() {
-        page.push_str(&part("others", others));
+        page.push_str(&part(rest, others));
     }
     page
 }
@@ -1037,7 +1032,11 @@ pub fn gen_releases(repo: &RepoInfo, sums: &[Vec<(usize, String)>], ahead: &[usi
         rows.push(row);
     }
 
-    wrap_page(&repo.name, Some(&nav), &fold_page("latest", &rows))
+    wrap_page(
+        &repo.name,
+        Some(&nav),
+        &fold_page("latest", "others", &rows),
+    )
 }
 
 fn release_row(
