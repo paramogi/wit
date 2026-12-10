@@ -1367,6 +1367,7 @@ pub fn gen_commits(
         ref_menu(repo, git_ref, &repo_root, Tab::Commits, "", "page")
     );
     let mut day = String::new();
+    let mut month = String::new();
     let mut menus = 1;
     for commit in commits {
         let date = commit.committer_date.format(DATE).to_string();
@@ -1376,8 +1377,14 @@ pub fn gen_commits(
             if !day.is_empty() {
                 body.push_str("</div>\n");
             }
+            let new_month = commit.committer_date.format("%B %Y").to_string();
+            if new_month != month {
+                body.push_str(&format!("<h2 class=\"month\">{new_month}</h2>\n"));
+                month = new_month;
+            }
             body.push_str(&format!(
-                "<div class=\"log-day\">\n<div class=\"text-xs log-date\">{date}</div>\n"
+                "<div class=\"log-day\">\n<div class=\"text-xs log-date\">{}</div>\n",
+                commit.committer_date.format("%d")
             ));
             ""
         };
@@ -1420,10 +1427,14 @@ fn diff_summary(diff: &CommitDiff) -> (String, String) {
 }
 
 pub fn diff_stat(diff: &CommitDiff) -> String {
-    match diff_summary(diff) {
-        (files, totals) if totals.is_empty() => files,
-        (files, totals) => format!("{files},&nbsp;{totals}"),
+    if diff.files.is_empty() {
+        return "no changes".to_string();
     }
+    format!(
+        "<span class=\"color-green\">+{}</span> <span class=\"color-red\">-{}</span>",
+        diff.files.iter().map(|f| f.added).sum::<usize>(),
+        diff.files.iter().map(|f| f.removed).sum::<usize>()
+    )
 }
 
 fn break_long_words(text: &str) -> String {
