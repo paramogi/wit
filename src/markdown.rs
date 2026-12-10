@@ -12,7 +12,7 @@ use pulldown_cmark::{
 use std::collections::{HashMap, HashSet};
 use std::thread;
 
-const PAGE_IDS: [&str; 7] = [
+const PAGE_IDS: [&str; 8] = [
     "header",
     "site_path",
     "ref-menu",
@@ -20,6 +20,7 @@ const PAGE_IDS: [&str; 7] = [
     "ref-tags",
     "view-source",
     "view-rendered",
+    "nav-menu",
 ];
 
 const NUMBERED_PAGE_IDS: [&str; 2] = ["ref-more-", "release-"];
@@ -39,6 +40,17 @@ struct RawHeading {
     label: String,
 }
 
+pub struct Source<'a> {
+    pub repo: &'a RepoInfo,
+    pub git_ref: &'a RefInfo,
+    pub base: &'a str,
+    pub repo_root: &'a str,
+}
+
+pub fn page_ids() -> HashSet<String> {
+    PAGE_IDS.iter().map(|id| id.to_string()).collect()
+}
+
 pub fn is_markdown(name: &str) -> bool {
     name == "README"
         || name
@@ -49,12 +61,16 @@ pub fn is_markdown(name: &str) -> bool {
 pub fn write_markdown(
     body: &mut String,
     class: &str,
-    repo: &RepoInfo,
-    git_ref: &RefInfo,
-    base: &str,
-    repo_root: &str,
+    source: &Source,
+    used: &mut HashSet<String>,
     content: &[u8],
 ) {
+    let &Source {
+        repo,
+        git_ref,
+        base,
+        repo_root,
+    } = source;
     let text = String::from_utf8_lossy(content);
     let options = Options::ENABLE_TABLES
         | Options::ENABLE_STRIKETHROUGH
@@ -99,8 +115,8 @@ pub fn write_markdown(
         events.push(event);
     }
     events.extend(html.map(html_block));
-    let (events, footnote_ids) = gather_footnotes(events);
-    let mut ids = heading_ids(&events, footnote_ids).into_iter();
+    let events = gather_footnotes(events, used);
+    let mut ids = heading_ids(&events, used).into_iter();
     let mut html_events = Vec::with_capacity(events.len());
     let mut heading_end: Option<String> = None;
     let mut math_block: Option<String> = None;
@@ -276,10 +292,10 @@ fn math_event<'a>(latex: &str, display: MathDisplay, delimiter: &str) -> Event<'
     }
 }
 
-fn gather_footnotes(events: Vec<Event<'_>>) -> (Vec<Event<'_>>, Vec<String>) {
+fn gather_footnotes<'a>(events: Vec<Event<'a>>, used: &mut HashSet<String>) -> Vec<Event<'a>> {
     let mut main = Vec::with_capacity(events.len());
     let mut definitions: HashMap<String, Vec<Event>> = HashMap::new();
-    let mut referenced: Vec<(String, usize)> = Vec::new();
+    let mut referenced: Vec<(String, String, usize)> = Vec::new();
     let mut definition: Option<(String, Vec<Event>)> = None;
     for event in events {
         let event = match event {
@@ -294,22 +310,22 @@ fn gather_footnotes(events: Vec<Event<'_>>) -> (Vec<Event<'_>>, Vec<String>) {
                 continue;
             }
             Event::FootnoteReference(label) => {
-                let number = match referenced.iter().position(|(seen, _)| *seen == *label) {
-                    Some(i) => {
-                        referenced[i].1 += 1;
-                        i + 1
-                    }
+                let i = match referenced.iter().position(|(seen, ..)| *seen == *label) {
+                    Some(i) => i,
                     None => {
-                        referenced.push((label.to_string(), 1));
-                        referenced.len()
+                        let name = footnote_name(&label, used);
+                        referenced.push((label.to_string(), name, 0));
+                        referenced.len() - 1
                     }
                 };
-                let count = referenced[number - 1].1;
+                referenced[i].2 += 1;
+                let (_, name, count) = &referenced[i];
+                let number = i + 1;
                 Event::InlineHtml(
                     format!(
                         "<sup class=\"footnote-reference\" id=\"{}\"><a href=\"#{}\">[{number}]</a></sup>",
-                        escape_str(&footnote_ref_id(&label, count)),
-                        percent_encode(&format!("fn-{label}"))
+                        escape_str(&footnote_ref_id(name, *count)),
+                        percent_encode(&format!("fn-{name}"))
                     )
                     .into(),
                 )
@@ -321,14 +337,12 @@ fn gather_footnotes(events: Vec<Event<'_>>) -> (Vec<Event<'_>>, Vec<String>) {
             None => main.push(event),
         }
     }
-    let mut ids = Vec::new();
     if referenced.is_empty() {
-        return (main, ids);
+        return main;
     }
     main.push(Event::Html("<section class=\"footnotes\">\n<ol>\n".into()));
-    for (label, count) in referenced {
-        ids.push(format!("fn-{label}"));
-        ids.extend((1..=count).map(|k| footnote_ref_id(&label, k)));
+    for (label, name, count) in referenced {
+        used.extend((1..=count).map(|k| footnote_ref_id(&name, k)));
         let mut body = definitions.remove(&label).unwrap_or_default();
         let arrows: String = (1..=count)
             .map(|k| {
@@ -339,7 +353,7 @@ fn gather_footnotes(events: Vec<Event<'_>>) -> (Vec<Event<'_>>, Vec<String>) {
                 };
                 format!(
                     " <a href=\"#{}\" class=\"footnote-backref\">↩\u{FE0E}{number}</a>",
-                    percent_encode(&footnote_ref_id(&label, k))
+                    percent_encode(&footnote_ref_id(&name, k))
                 )
             })
             .collect();
@@ -350,13 +364,23 @@ fn gather_footnotes(events: Vec<Event<'_>>) -> (Vec<Event<'_>>, Vec<String>) {
         };
         body.insert(at, Event::InlineHtml(arrows.into()));
         main.push(Event::Html(
-            format!("<li id=\"{}\">\n", escape_str(&format!("fn-{label}"))).into(),
+            format!("<li id=\"{}\">\n", escape_str(&format!("fn-{name}"))).into(),
         ));
         main.extend(body);
         main.push(Event::Html("</li>\n".into()));
     }
     main.push(Event::Html("</ol>\n</section>\n".into()));
-    (main, ids)
+    main
+}
+
+fn footnote_name(label: &str, used: &mut HashSet<String>) -> String {
+    let mut name = label.to_string();
+    let mut n = 0;
+    while !used.insert(format!("fn-{name}")) {
+        n += 1;
+        name = format!("{label}-{n}");
+    }
+    name
 }
 
 fn footnote_ref_id(label: &str, k: usize) -> String {
@@ -367,12 +391,7 @@ fn footnote_ref_id(label: &str, k: usize) -> String {
     }
 }
 
-fn heading_ids(events: &[Event], footnote_ids: Vec<String>) -> Vec<(String, String)> {
-    let mut used: HashSet<String> = PAGE_IDS
-        .iter()
-        .map(|id| id.to_string())
-        .chain(footnote_ids)
-        .collect();
+fn heading_ids(events: &[Event], used: &mut HashSet<String>) -> Vec<(String, String)> {
     let mut texts = Vec::new();
     let mut heading: Option<String> = None;
     for event in events {

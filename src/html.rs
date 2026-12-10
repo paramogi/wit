@@ -1,4 +1,4 @@
-use crate::markdown::{is_markdown, write_markdown};
+use crate::markdown::{Source, is_markdown, page_ids, write_markdown};
 use crate::repo_info::{
     CommitDiff, CommitInfo, Dir, FileChange, Line, RefInfo, RefLog, RepoInfo, TreeEntry,
     archive_name, join_path,
@@ -298,7 +298,13 @@ fn write_readme(body: &mut String, repo: &RepoInfo, git_ref: &RefInfo, dir: &Dir
     write_file_head(body, "", entry, content, markdown);
     if markdown {
         let base = path.rsplit_once('/').map_or("", |(parent, _)| parent);
-        write_markdown(body, MARKDOWN_BOX, repo, git_ref, base, repo_root, content);
+        let source = Source {
+            repo,
+            git_ref,
+            base,
+            repo_root,
+        };
+        write_markdown(body, MARKDOWN_BOX, &source, &mut page_ids(), content);
         write_code(body, content);
     } else {
         body.push_str(&format!(
@@ -642,7 +648,7 @@ pub fn gen_summary(repo: &RepoInfo, last: &HashMap<String, &CommitInfo>) -> Stri
         );
         body.push_str(&meta_row("latest release", "", &link));
     }
-    let clone_url = format!("{CLONE_URL_BASE}{}.git", repo.name);
+    let clone_url = format!("{CLONE_URL_BASE}{}.git", percent_encode(&repo.name));
     body.push_str(&meta_row("clone url", "", &escape_str(&clone_url)));
     body.push_str("</div>\n</div>\n");
 
@@ -747,12 +753,18 @@ fn write_side_list(body: &mut String, tab: Tab, rows: &str) {
     ));
 }
 
+fn head_name(repo: &RepoInfo) -> &str {
+    repo.head_dir
+        .strip_prefix("heads/")
+        .unwrap_or(&repo.head_dir)
+}
+
 pub fn gen_branches(
     repo: &RepoInfo,
     logs: &HashMap<String, RefLog>,
     counts: &HashMap<String, usize>,
 ) -> String {
-    let head = repo.head_dir.trim_start_matches("heads/");
+    let head = head_name(repo);
     let mut rows = Vec::new();
     for (i, git_ref) in branch_order(repo).iter().enumerate() {
         let log = &logs[&git_ref.dir];
@@ -933,7 +945,8 @@ pub fn gen_releases(repo: &RepoInfo, sums: &[Vec<(usize, String)>], ahead: &[usi
     };
 
     let mut rows = Vec::new();
-    let head = escape_str(repo.head_dir.trim_start_matches("heads/"));
+    let head = escape_str(head_name(repo));
+    let mut used = page_ids();
     for (n, ((release, sums), ahead)) in repo.releases.iter().zip(sums).zip(ahead).enumerate() {
         let Some(tag_n) = repo.tags.iter().position(|t| t.name == release.tag) else {
             continue;
@@ -966,15 +979,14 @@ pub fn gen_releases(repo: &RepoInfo, sums: &[Vec<(usize, String)>], ahead: &[usi
         let mut notes = String::new();
         if !release.notes.is_empty() {
             notes.push_str("<div class=\"f-notes\">\n");
-            write_markdown(
-                &mut notes,
-                "markdown-body",
+            let source = Source {
                 repo,
-                tag,
-                "",
-                "../",
-                release.notes.as_bytes(),
-            );
+                git_ref: tag,
+                base: "",
+                repo_root: "../",
+            };
+            let notes_md = release.notes.as_bytes();
+            write_markdown(&mut notes, "markdown-body", &source, &mut used, notes_md);
             notes.push_str("</div>\n");
         }
         let mut files = String::new();
@@ -1189,15 +1201,15 @@ pub fn gen_blob(
             data_uri(mime, content),
             escape_str(&entry.name)
         )),
-        None if text && is_markdown(&entry.name) => write_markdown(
-            &mut body,
-            MARKDOWN_BOX,
-            repo,
-            git_ref,
-            &dir.path,
-            &repo_root,
-            content,
-        ),
+        None if text && is_markdown(&entry.name) => {
+            let source = Source {
+                repo,
+                git_ref,
+                base: &dir.path,
+                repo_root: &repo_root,
+            };
+            write_markdown(&mut body, MARKDOWN_BOX, &source, &mut page_ids(), content);
+        }
         _ if text => write_code(&mut body, content),
         _ => body.push_str(
             "<pre class=\"chroma\"><code><span class=\"cl\">cannot display</span></code></pre>\n",
