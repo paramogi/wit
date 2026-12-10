@@ -490,8 +490,7 @@ fn wrap_page(title: &str, nav: Option<&RepoNav>, body: &str) -> String {
             }
             if !docs.is_empty() {
                 doc_icons = format!(
-                    "<nav class=\"nav-icons docs-{}\" aria-label=\"documents\">\n{doc_icons}</nav>\n",
-                    docs.len()
+                    "<nav class=\"nav-icons\" aria-label=\"documents\">\n{doc_icons}</nav>\n"
                 );
                 doc_tabs = format!(
                     "<nav class=\"repo-docs\" aria-label=\"documents\">\n{doc_tabs}</nav>\n"
@@ -687,7 +686,7 @@ pub fn gen_summary(repo: &RepoInfo, last: &HashMap<String, &CommitInfo>) -> Stri
             let href = format!("{}#release-{}", Tab::Releases.href(""), n + 1);
             let files = release.files.len() + ARCHIVE_FORMATS.len();
             let links = format!(
-                "<a class=\"flex items-center release-id\" href=\"{href}\">{files} download{}</a>",
+                "<a class=\"release-id\" href=\"{href}\">{files} download{}</a>",
                 plural(files)
             );
             side_ref_row(
@@ -874,14 +873,14 @@ fn fold_page(first: &str, rest: &str, rows: &[String]) -> String {
 
 fn tree_link(git_ref: &RefInfo, prefix: &str) -> String {
     format!(
-        "<a class=\"flex items-center\" href=\"{prefix}{}\"><span>files</span></a>",
+        "<a href=\"{prefix}{}\">files</a>",
         Tab::Tree.href(&git_ref.dir)
     )
 }
 
 fn fold_links(git_ref: &RefInfo, commits: usize, prefix: &str) -> String {
     format!(
-        "{}<a class=\"flex items-center\" href=\"{prefix}{}\"><span>{}</span></a>",
+        "{}<a href=\"{prefix}{}\">{}</a>",
         tree_link(git_ref, prefix),
         Tab::Commits.href(&git_ref.dir),
         commit_count(commits)
@@ -1923,24 +1922,20 @@ fn ref_menu(
                     Tab::Tree => menu_target(r, path),
                     _ => (tab.href(&r.dir), true),
                 };
-                let kind = if r.is_tag() {
-                    "tag"
+                let kind = if r.is_tag() { "tag" } else { "branch" };
+                let missing = if found {
+                    String::new()
                 } else {
-                    "branch"
-                };
-                let (missing, title) = if found {
-                    ("", String::new())
-                } else {
-                    (" missing", format!(" title=\"not in this {kind}\""))
+                    format!(" class=\"missing\" title=\"not in this {kind}\"")
                 };
                 format!(
-                    "<a class=\"flex items-center gap{missing}\"{title}{active} href=\"{repo_root}{href}\">{}{}</a>\n",
+                    "<a{missing}{active} href=\"{repo_root}{href}\">{}{}</a>\n",
                     ref_icon(r),
                     escape_str(&r.name)
                 )
             })
             .collect();
-        format!("<div class=\"{class} buttons{long}\">\n{entries}</div>\n")
+        format!("<div class=\"{class}{long}\">\n{entries}</div>\n")
     };
     if !repo.tags.is_empty() {
         let (branches, tags) = if git_ref.is_tag() {
@@ -2102,7 +2097,7 @@ fn ref_labels(repo: &RepoInfo, id: &str, repo_root: &str, menus: &mut usize) -> 
         .iter()
         .map(|git_ref| {
             let (href, text) = link(git_ref);
-            format!("<a class=\"flex items-center gap\" href=\"{href}\">{text}</a>\n")
+            format!("<a href=\"{href}\">{text}</a>\n")
         })
         .collect();
     *menus += 1;
@@ -2113,7 +2108,7 @@ fn ref_labels(repo: &RepoInfo, id: &str, repo_root: &str, menus: &mut usize) -> 
 <div class=\"chips text-xs\">\n{chips}</div>\n\
 <div class=\"ref-menu ref-more text-xs\">\n\
 <button type=\"button\" class=\"ref-btn\" popovertarget=\"ref-more-{n}\">{} ref{s}{}</button>\n\
-<div class=\"ref-menu-list buttons\" id=\"ref-more-{n}\" popover>\n{entries}</div>\n\
+<div class=\"ref-menu-list\" id=\"ref-more-{n}\" popover>\n{entries}</div>\n\
 </div>\n\
 ",
         refs.len(),

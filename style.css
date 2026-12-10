@@ -62,7 +62,6 @@
   --tip: #1d6b62;
   --switch-w: clamp(9.25rem, 100vw - 14rem, 12rem);
   --switch-h: 1.5625rem;
-  --bar-h: 2.65rem;
   --measure: 40rem;
   --accent: #a8235a;
   --shade: var(--accent);
@@ -109,7 +108,7 @@ html {
   font-family: var(--font-ui);
   -webkit-text-size-adjust: 100%;
   tab-size: 4;
-  scroll-padding-top: calc(var(--bar-h) + 0.85rem);
+  scroll-padding-top: 3.5rem;
 }
 
 body {
@@ -330,10 +329,6 @@ a,
   align-items: baseline;
 }
 
-#header {
-  flex-basis: 100%;
-}
-
 #site_path > a:hover {
   text-decoration: none;
 }
@@ -414,23 +409,6 @@ main {
   padding: 0.65rem 0.75rem;
   background-color: var(--surface);
   border: 2px solid var(--line);
-}
-
-@media (width >= 60em) {
-  .month {
-    position: sticky;
-    top: 0;
-    z-index: 3;
-  }
-
-  .log-date {
-    position: sticky;
-    top: 2.1rem;
-  }
-}
-
-.summary-tree .ref-bar {
-  margin-top: 0;
 }
 
 .joined {
@@ -517,7 +495,6 @@ main {
 
 .fs-layer > .file-size {
   flex: none;
-  box-sizing: border-box;
   height: 100%;
   white-space: nowrap;
 }
@@ -979,7 +956,6 @@ main {
 }
 
 .markdown-body .markdown-alert-title {
-  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -1406,12 +1382,6 @@ pre.chroma[style] .cl {
   font-variation-settings: "MONO" 1;
 }
 
-@media only screen and (max-width: 700px) {
-  .repo-name {
-    font-size: var(--text-xl);
-  }
-}
-
 @media only screen and (max-width: 900px) {
   body {
     padding: 0 0.5rem;
@@ -1442,6 +1412,10 @@ pre.chroma[style] .cl {
     grid-area: 1 / 2;
     width: auto;
   }
+
+  .f-body .rel-sum {
+    word-break: break-all;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1455,11 +1429,9 @@ pre.chroma[style] .cl {
   height: 2.725rem;
   overflow: clip;
   white-space: nowrap;
-  --fit-bg: var(--surface);
-}
-
-.ref-bar {
   column-gap: 0.5rem;
+  background: var(--stripe);
+  --fit-bg: var(--surface);
 }
 
 .ref-bar > .ref-menu {
@@ -1720,6 +1692,7 @@ pre.chroma[style] .cl {
 }
 
 header.subtitle h2 {
+  margin: 0;
   color: var(--accent);
 }
 
@@ -1895,10 +1868,6 @@ header.subtitle h2 {
   font-size: var(--text-sm);
 }
 
-.f-links a.flex {
-  align-items: baseline;
-}
-
 summary.f-top {
   list-style: none;
   cursor: pointer;
@@ -1980,6 +1949,10 @@ summary.f-top:hover {
 }
 
 @media only screen and (max-width: 700px) {
+  .repo-name {
+    font-size: var(--text-xl);
+  }
+
   .f-list {
     --col-gap: 0.65rem;
     grid-template-columns: max-content minmax(0, 1fr) max-content;
@@ -2022,6 +1995,8 @@ summary.f-top:hover {
   }
 
   .f-since {
+    flex: 1 1 0;
+    max-width: max-content;
     margin-right: auto;
   }
 
@@ -2074,24 +2049,9 @@ summary.f-top:hover {
   }
 }
 
-@media only screen and (max-width: 900px) {
-  .f-body .rel-sum {
-    word-break: break-all;
-  }
-}
-
 .topbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25rem 0;
   --fit-bg: var(--bg);
   margin-bottom: 1rem;
-  border-top: 2px solid var(--line);
-}
-
-.topbar:has(> .repo-tabs) {
-  align-items: flex-end;
   border-bottom: 2px solid var(--line);
 }
 
@@ -2106,9 +2066,11 @@ summary.f-top:hover {
 }
 
 .repo-docs {
-  display: flex;
+  display: inline-flex;
+  float: right;
   gap: 1rem;
-  margin-left: auto;
+  margin-top: 1.85rem;
+  padding-bottom: 0.4rem;
 }
 
 .doc-link[aria-current]:hover,
@@ -2122,11 +2084,9 @@ summary.f-top:hover {
 }
 
 .repo-tabs {
-  display: flex;
-  flex: 1 1 0;
+  display: inline-flex;
   flex-wrap: wrap;
-  gap: 0.25rem 1.1rem;
-  margin-top: 1rem;
+  margin: 1.25rem 0 -2px;
 }
 
 .tab {
@@ -2134,10 +2094,11 @@ summary.f-top:hover {
   flex-shrink: 0;
   align-items: baseline;
   gap: 0.2rem;
-  font-size: var(--text-2xl);
+  padding: 0.35rem 1rem;
+  border: 2px solid transparent;
+  border-bottom: 0;
   font-weight: 300;
   letter-spacing: -0.01em;
-  --link: var(--muted);
 }
 
 .tab,
@@ -2151,7 +2112,6 @@ summary.f-top:hover {
 }
 
 a.tab:is([aria-current], :hover, :focus-visible) {
-  --link: var(--fg);
   font-weight: 800;
 }
 
@@ -2235,7 +2195,6 @@ a.tab:is([aria-current], :hover, :focus-visible) {
 }
 
 .side-ref-info {
-  color: var(--muted);
   --link: var(--muted);
 }
 
@@ -2446,11 +2405,7 @@ mtr > mtd:last-child {
 }
 
 @media only screen and (width < 60em) {
-  .topbar:has(> .repo-tabs) {
-    padding-top: 0;
-  }
-
-  .topbar:has(> .repo-tabs) > :is(.repo-tabs, .repo-docs) {
+  .topbar > :is(.repo-tabs, .repo-docs) {
     display: none;
   }
 
@@ -2473,26 +2428,24 @@ mtr > mtd:last-child {
     text-align: center;
   }
 
-  .span + .topbar #site_path:has(> a:hover) {
+  .topbar #site_path:has(> a:hover) {
     box-shadow: 7px 7px 0 var(--shade);
     translate: -2px -2px;
   }
 
-  .span + .topbar #site_path,
-  .span + .topbar #site_path > a {
+  .topbar #site_path,
+  .topbar #site_path > a {
     font-size: 2.25rem;
   }
 
-  .topbar:has(> .repo-tabs) #header {
+  .topbar #header {
     flex-wrap: wrap;
-    align-items: baseline;
     padding-bottom: 0.7rem;
   }
 
   .topbar #site_path {
     position: relative;
     z-index: 1;
-    box-sizing: border-box;
     flex: 0 1 auto;
     align-self: flex-start;
     align-items: center;
@@ -2509,7 +2462,7 @@ mtr > mtd:last-child {
     display: flex;
   }
 
-  .topbar:has(> .repo-tabs) .nav-only {
+  .topbar .nav-only {
     display: block;
     flex-basis: 100%;
     height: 0;
@@ -2520,7 +2473,6 @@ mtr > mtd:last-child {
     display: flex;
     flex-shrink: 0;
     align-items: center;
-    box-sizing: border-box;
     height: 2.1rem;
     gap: 0.25rem;
     padding: 0 0.35rem;
@@ -2618,7 +2570,8 @@ mtr > mtd:last-child {
   mask-size: 100% 150px;
 }
 
-.span-recent {
+.span-recent,
+.unit-short {
   display: none;
 }
 
@@ -2635,13 +2588,7 @@ mtr > mtd:last-child {
   .span > .span-recent {
     display: block;
   }
-}
 
-.unit-short {
-  display: none;
-}
-
-@media (width < 600px) {
   .unit-long {
     display: none;
   }
@@ -2651,6 +2598,7 @@ mtr > mtd:last-child {
   }
 }
 
+
 .mini {
   grid-area: mini;
   height: 28px;
@@ -2658,20 +2606,15 @@ mtr > mtd:last-child {
   mask-size: 100% 28px;
 }
 
-.span + .topbar {
-  display: block;
-  border-top: 0;
-}
-
-.span + .topbar #site_path > a {
+.topbar #site_path > a {
   --fit-bg: var(--bg);
 }
 
-.span + .topbar #site_path > a:hover {
+.topbar #site_path > a:hover {
   font-weight: 800;
 }
 
-.span + .topbar #site_path > a::after {
+.topbar #site_path > a::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -2686,15 +2629,7 @@ mtr > mtd:last-child {
   --link: var(--fg);
 }
 
-.repo-tabs .tab {
-  padding: 0.35rem 1rem;
-  border: 2px solid transparent;
-  border-bottom: 0;
-  font-size: var(--text-base);
-  --link: var(--fg);
-}
-
-.repo-tabs .tab[aria-current] {
+.tab[aria-current] {
   border-color: var(--line);
   padding-bottom: calc(0.35rem + 2px);
   background: var(--bg);
@@ -2729,21 +2664,14 @@ mtr > mtd:last-child {
   box-shadow: 5px 5px 0 var(--shade);
 }
 
-.ref-bar {
-  background: var(--stripe);
-}
-
 .repo-row:hover {
   box-shadow: 5px 5px 0 var(--shade);
   translate: -2px -2px;
 }
 
-.summary-layout header.subtitle,
-.file-box header.subtitle,
-.file-plate > header.subtitle {
+header.subtitle {
   position: relative;
   z-index: 1;
-  box-sizing: border-box;
   display: flex;
   align-items: center;
   width: fit-content;
@@ -2753,12 +2681,6 @@ mtr > mtd:last-child {
   border: 2px solid var(--line);
   background: var(--bg);
   box-shadow: 3px 3px 0 var(--shade);
-}
-
-.summary-layout header.subtitle h2,
-.file-box header.subtitle h2,
-.file-plate > header.subtitle h2 {
-  margin: 0;
 }
 
 .summary-side header.subtitle + .commit-row {
@@ -2812,7 +2734,6 @@ mtr > mtd:last-child {
 .file-plate > .file-head {
   position: relative;
   z-index: 2;
-  box-sizing: border-box;
   grid-area: 2 / 1 / span 2 / -1;
   align-self: start;
   height: var(--head-h);
@@ -2952,15 +2873,14 @@ html:has(.file-page) {
 }
 
 @media (width >= 60em) {
-  .span + .topbar #header:has(#site_path > a:hover) {
+  .topbar #header:has(#site_path > a:hover) {
     box-shadow: 7px 7px 0 var(--shade);
     translate: -2px -2px;
   }
 
-  .span + .topbar #header {
+  .topbar #header {
     position: relative;
     z-index: 1;
-    display: flex;
     align-items: center;
     width: fit-content;
     max-width: calc(100% - 2.5rem);
@@ -2971,17 +2891,15 @@ html:has(.file-page) {
     box-shadow: 5px 5px 0 var(--shade);
   }
 
-  .span + .topbar .repo-tabs {
-    display: inline-flex;
-    gap: 0;
-    margin: 1.25rem 0 -2px;
+  .month {
+    position: sticky;
+    top: 0;
+    z-index: 3;
   }
 
-  .span + .topbar .repo-docs {
-    display: inline-flex;
-    float: right;
-    margin-top: 1.85rem;
-    padding-bottom: 0.4rem;
+  .log-date {
+    position: sticky;
+    top: 2.1rem;
   }
 
   html:has(.file-plate) {
@@ -3046,7 +2964,6 @@ html:has(.file-page) {
 }
 
 .action-index {
-  display: block;
   padding-top: 1rem;
 }
 
