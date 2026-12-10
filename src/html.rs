@@ -10,6 +10,7 @@ use std::{
     cmp::Reverse,
     collections::{HashMap, HashSet},
     fmt::Write,
+    iter,
     sync::OnceLock,
 };
 
@@ -301,7 +302,7 @@ fn write_readme(body: &mut String, repo: &RepoInfo, git_ref: &RefInfo, dir: &Dir
     );
     let content = blob.content();
     let markdown = is_markdown(&entry.name);
-    write_file_head(body, entry, content, markdown);
+    write_file_head(body, "", entry, content, markdown);
     if markdown {
         let base = path.rsplit_once('/').map_or("", |(parent, _)| parent);
         write_markdown(body, MARKDOWN_BOX, repo, git_ref, base, repo_root, content);
@@ -609,7 +610,7 @@ pub fn gen_summary(
         let cells = dir_head("", head, root, last);
         body.push_str(&ref_bar(repo, head, "", "", &cells, "true"));
         let tree_dir = format!("tree/{}/", repo.head_dir);
-        write_listing(&mut body, head, root, "", &tree_dir, last, "");
+        write_listing(&mut body, head, root, "", &tree_dir, last);
         body.push_str("</div>\n");
         write_readme(&mut body, repo, head, root, "");
     }
@@ -1166,12 +1167,13 @@ pub fn gen_tree(
     let repo_root = "../".repeat(depth);
 
     let cells = dir_head(&repo_root, git_ref, dir, last);
-    let mut body = ref_bar(repo, git_ref, &dir.path, &repo_root, &cells, "page");
-    let path_row = format!(
-        "<div class=\"flex items-center gap px border-b path-row\">\n{}</div>\n",
-        path_crumbs(repo, git_ref, &dir.path, &repo_root)
+    let mut body = format!(
+        "<div class=\"file-box\">\n{}{}",
+        path_heading(repo, git_ref, &dir.path, &repo_root),
+        ref_bar(repo, git_ref, &dir.path, &repo_root, &cells, "page")
     );
-    write_listing(&mut body, git_ref, dir, &repo_root, "", last, &path_row);
+    write_listing(&mut body, git_ref, dir, &repo_root, "", last);
+    body.push_str("</div>\n");
     write_readme(&mut body, repo, git_ref, dir, &repo_root);
 
     let title = format!("{}/{}", repo.name, git_ref.name);
@@ -1200,13 +1202,13 @@ pub fn gen_blob(
     let repo_root = "../".repeat(depth);
     let details = last_details(&repo_root, last, &path);
 
-    let mut body = ref_bar(repo, git_ref, &path, &repo_root, &details, "page");
-    body.push_str(&format!(
-        "<div class=\"box joined flex items-center gap path-row\">\n{}</div>\n",
-        path_crumbs(repo, git_ref, &path, &repo_root)
-    ));
+    let mut body = format!(
+        "<div class=\"file-plate file-page\">\n{}",
+        path_heading(repo, git_ref, &path, &repo_root)
+    );
     let views = has_source_view(entry);
-    write_file_head(&mut body, entry, content, views);
+    let lead = ref_cells(repo, git_ref, &path, &repo_root, &details, "page");
+    write_file_head(&mut body, &lead, entry, content, views);
     let text = entry.lines.is_some();
     match image_type(&entry.name) {
         Some(mime) => body.push_str(&format!(
@@ -1231,12 +1233,13 @@ pub fn gen_blob(
     if views {
         write_code(&mut body, content);
     }
+    body.push_str("</div>\n");
 
     let title = format!("{}/{}/{path}", repo.name, git_ref.name);
     wrap_page(&title, Some(&nav), &body)
 }
 
-fn write_file_head(body: &mut String, entry: &TreeEntry, content: &[u8], views: bool) {
+fn write_file_head(body: &mut String, lead: &str, entry: &TreeEntry, content: &[u8], views: bool) {
     if views {
         body.push_str(
             "\
@@ -1268,7 +1271,9 @@ fn write_file_head(body: &mut String, entry: &TreeEntry, content: &[u8], views: 
     {
         details.push(format!("<span>{width}x{height}px</span>\n"));
     }
-    body.push_str("<div class=\"flex items-center file-head\">\n<div class=\"file-sizes\">\n");
+    body.push_str(&format!(
+        "<div class=\"flex items-center file-head\">\n{lead}<div class=\"file-sizes\">\n"
+    ));
     for shown in 1..=details.len() {
         let hidden = if shown < details.len() {
             " aria-hidden=\"true\""
@@ -1820,22 +1825,27 @@ fn ref_bar(
     head: &str,
     current: &str,
 ) -> String {
-    let mut bar = String::from("<div class=\"box flex items-center gap ref-bar\">\n");
-    bar.push_str(&ref_menu(
-        repo,
-        git_ref,
-        repo_root,
-        Tab::Tree,
-        path,
-        current,
-    ));
+    format!(
+        "<div class=\"box flex items-center gap ref-bar\">\n{}</div>\n",
+        ref_cells(repo, git_ref, path, repo_root, head, current)
+    )
+}
+
+fn ref_cells(
+    repo: &RepoInfo,
+    git_ref: &RefInfo,
+    path: &str,
+    repo_root: &str,
+    head: &str,
+    current: &str,
+) -> String {
+    let mut cells = ref_menu(repo, git_ref, repo_root, Tab::Tree, path, current);
     if !head.is_empty() {
-        bar.push_str(&format!(
+        cells.push_str(&format!(
             "<div class=\"flex items-center gap ref-commit\">\n{head}</div>\n"
         ));
     }
-    bar.push_str("</div>\n");
-    bar
+    cells
 }
 
 fn dir_head(
@@ -1851,26 +1861,24 @@ fn dir_head(
     }
 }
 
-fn path_crumbs(repo: &RepoInfo, git_ref: &RefInfo, path: &str, repo_root: &str) -> String {
+fn path_heading(repo: &RepoInfo, git_ref: &RefInfo, path: &str, repo_root: &str) -> String {
     let parts: Vec<&str> = path.split('/').filter(|p| !p.is_empty()).collect();
-    let Some(name) = parts.last() else {
-        return format!(
-            "<div class=\"ref-main\">\n<span class=\"font-bold\">{}</span>\n</div>\n",
-            escape_str(&repo.name)
-        );
-    };
-    let mut crumbs = String::new();
-    for up in 0..parts.len() {
-        let target = if up == 0 { &repo.name } else { parts[up - 1] };
-        crumbs.push_str(&format!(
-            "<a href=\"{repo_root}{}\" title=\"{}\">..</a>\n<span>/</span>\n",
-            Tab::Tree.href(&join_path(&git_ref.dir, &parts[..up].join("/"))),
-            escape_str(target)
-        ));
-    }
+    let crumbs: Vec<String> = iter::once(repo.name.as_str())
+        .chain(parts.iter().copied())
+        .enumerate()
+        .map(|(up, name)| {
+            let name = escape_str(name);
+            if up == parts.len() {
+                format!("<span class=\"here\">{name}</span>")
+            } else {
+                let dir = join_path(&git_ref.dir, &parts[..up].join("/"));
+                format!("<a href=\"{repo_root}{}\">{name}</a>", Tab::Tree.href(&dir))
+            }
+        })
+        .collect();
     format!(
-        "<div class=\"ref-main\">\n{crumbs}<span class=\"font-bold\">{}</span>\n</div>\n",
-        escape_str(name)
+        "<header class=\"subtitle\">\n<h2 class=\"crumbs\">{}</h2>\n</header>\n",
+        crumbs.join(" <span class=\"sep\">/</span> ")
     )
 }
 
@@ -2019,10 +2027,8 @@ fn write_listing(
     repo_root: &str,
     tree_dir: &str,
     last: &HashMap<String, &CommitInfo>,
-    path_row: &str,
 ) {
     body.push_str("<div class=\"box p-0 joined\">\n");
-    body.push_str(path_row);
     if !dir.path.is_empty() {
         body.push_str(&format!(
             "\
