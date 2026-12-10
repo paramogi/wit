@@ -117,7 +117,7 @@ impl Tab {
     fn label(self) -> &'static str {
         match self {
             Tab::Summary => "summary",
-            Tab::Tree => "tree",
+            Tab::Tree => "files",
             Tab::Commits => "commits",
             Tab::Branches => "branches",
             Tab::Tags => "tags",
@@ -364,49 +364,39 @@ pub fn set_site_nav(text: &str) -> Result<()> {
     Ok(())
 }
 
-fn site_nav(root: &str, path: Option<&str>) -> Option<String> {
-    let tabs = SITE_NAV.get()?;
-    let links: Vec<(String, String, &str)> = tabs
-        .iter()
-        .map(|(label, url)| {
-            let (href, current) = match (url.as_str(), path) {
-                (".", None) => (here(root.to_string()), " aria-current=\"page\""),
-                (".", Some(_)) => (here(root.to_string()), " aria-current=\"true\""),
-                _ => (escape_str(url), ""),
-            };
-            (escape_str(label), href, current)
-        })
-        .collect();
-    let mut nav = String::from("<nav class=\"site-tabs\" aria-label=\"site\">\n");
-    for (i, (label, href, current)) in links.iter().enumerate() {
-        let tab = format!(
-            "<a class=\"tab\"{current} href=\"{href}\"><span class=\"tab-label\" data-label=\"{label}\">{label}</span></a>\n"
-        );
-        match path {
-            Some(path) if tabs[i].1 == "." => {
-                let items: String = links
-                    .iter()
-                    .map(|(label, href, current)| {
-                        format!("<a href=\"{href}\"{current}><span>{label}</span></a>\n")
-                    })
-                    .collect();
-                nav.push_str(&format!(
-                    "\
-<div class=\"tab-group\">\n\
-{tab}\
-<button type=\"button\" class=\"nav-btn\" popovertarget=\"site-menu\">{label}{}{}</button>\n\
-<div class=\"ref-menu-list nav-menu\" id=\"site-menu\" popover>\n{items}</div>\n\
-{path}</div>\n\
+fn site_bar(root: &str, current: &str) -> String {
+    let home = here(root.to_string());
+    let links = match SITE_NAV.get() {
+        Some(tabs) => tabs
+            .iter()
+            .map(|(label, url)| {
+                let (href, current) = match url.as_str() {
+                    "." => (home.clone(), current),
+                    _ => (escape_str(url), ""),
+                };
+                format!("<a href=\"{href}\"{current}>{}</a>\n", escape_str(label))
+            })
+            .collect(),
+        None => format!("<a href=\"{home}\">{BRAND}</a>\n"),
+    };
+    format!("<nav class=\"site-bar\" aria-label=\"site\">\n{links}</nav>\n")
+}
+
+fn history(repo: &RepoInfo, repo_root: &str) -> String {
+    let dates = || repo.commit_list.iter().map(|c| c.committer_date);
+    let month = |date: Option<DateTime<FixedOffset>>| {
+        date.map(|date| date.format("%b %Y").to_string())
+            .unwrap_or_default()
+    };
+    format!(
+        "\
+<div class=\"strip\" style=\"-webkit-mask-image:url({repo_root}strip.png);mask-image:url({repo_root}strip.png)\" role=\"img\" aria-label=\"commit history of {}\"></div>\n\
+<p class=\"span\"><span>{}</span><span>{}</span></p>\n\
 ",
-                    icon("chevron-down"),
-                    icon("chevron-up")
-                ));
-            }
-            _ => nav.push_str(&tab),
-        }
-    }
-    nav.push_str("</nav>\n");
-    Some(nav)
+        escape_str(&repo.name),
+        month(dates().min()),
+        month(dates().max())
+    )
 }
 
 fn wrap_page(title: &str, nav: Option<&RepoNav>, body: &str) -> String {
@@ -417,8 +407,8 @@ fn wrap_page(title: &str, nav: Option<&RepoNav>, body: &str) -> String {
         ),
         None => (String::new(), title.to_string()),
     };
-    let mut header = String::from("<header class=\"topbar\">\n<div id=\"header\">\n");
-    let (main_class, footer) = match nav {
+    let mut header;
+    let main_class = match nav {
         Some(nav) => {
             let repo_root = "../".repeat(nav.depth);
             let name = escape_str(&nav.repo.name);
@@ -469,10 +459,11 @@ fn wrap_page(title: &str, nav: Option<&RepoNav>, body: &str) -> String {
                 icon("chevron-down"),
                 icon("chevron-up")
             );
-            let path = format!("{site_path}{menu}");
-            header.push_str(&site_nav(&root, Some(&path)).unwrap_or_else(|| {
-                format!("<a class=\"brand\" href=\"{root}\">{BRAND}</a>\n{path}")
-            }));
+            header = site_bar(&root, " aria-current=\"true\"");
+            header.push_str(&history(nav.repo, &repo_root));
+            header.push_str(&format!(
+                "<header class=\"topbar\">\n<div id=\"header\">\n{site_path}{menu}"
+            ));
             if !docs.is_empty() {
                 header.push_str(&format!(
                     "<nav class=\"nav-icons docs-{}\" aria-label=\"documents\">\n",
@@ -511,17 +502,14 @@ fn wrap_page(title: &str, nav: Option<&RepoNav>, body: &str) -> String {
                 }
                 header.push_str("</nav>\n");
             }
-            (nav.tab.main_class(), FOOTER)
+            header.push_str("</header>\n");
+            nav.tab.main_class()
         }
         None => {
-            header.push_str(&site_nav("", None).unwrap_or_else(|| {
-                format!("<a class=\"brand\" aria-current=\"page\" href=\"./\">{BRAND}</a>\n")
-            }));
-            header.push_str("</div>\n");
-            ("action-index", FOOTER)
+            header = site_bar(&root, " aria-current=\"page\"");
+            "action-index"
         }
     };
-    header.push_str("</header>\n");
     let main = if main_class.is_empty() {
         "<main>".to_string()
     } else {
@@ -545,7 +533,7 @@ fn wrap_page(title: &str, nav: Option<&RepoNav>, body: &str) -> String {
 {main}\n\
 {body}\
 </main>\n\
-{footer}\
+{FOOTER}\
 </body>\n\
 </html>\n\
 ",

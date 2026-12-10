@@ -334,7 +334,6 @@ a,
   flex-basis: 100%;
 }
 
-a.brand:hover,
 #site_path > a:hover {
   text-decoration: none;
 }
@@ -342,14 +341,6 @@ a.brand:hover,
 #site_path {
   margin: 0;
   letter-spacing: -0.01em;
-}
-
-#site_path::before {
-  content: "/";
-  margin: 0 0.45rem 0 0.35rem;
-  font-weight: 300;
-  font-size: 2.75rem;
-  color: var(--accent);
 }
 
 main {
@@ -2140,32 +2131,6 @@ summary.f-top:hover {
   color: var(--fg);
 }
 
-.site-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1.1rem;
-}
-
-.site-tabs:has(.tab-group) {
-  flex-wrap: nowrap;
-  min-width: 0;
-}
-
-.tab-group {
-  display: flex;
-  align-items: baseline;
-  min-width: 0;
-}
-
-.tab-group #site_path {
-  min-width: 0;
-}
-
-.tab-group .tab:not(:hover, :focus-visible) {
-  --link: var(--muted);
-  font-weight: 300;
-}
-
 .repo-tabs {
   display: flex;
   flex: 1 1 0;
@@ -2185,7 +2150,6 @@ summary.f-top:hover {
   --link: var(--muted);
 }
 
-a.brand,
 .tab,
 .repo-name a,
 #site_path > a,
@@ -2196,7 +2160,7 @@ a.brand,
     font-weight 0.12s;
 }
 
-:is(a.brand, .tab):is([aria-current], :hover, :focus-visible) {
+a.tab:is([aria-current], :hover, :focus-visible) {
   --link: var(--fg);
   font-weight: 800;
 }
@@ -2592,11 +2556,6 @@ mtr > mtd:last-child {
     visibility: hidden;
   }
 
-  .site-tabs:has(.tab-group) > .tab,
-  .tab-group > .tab {
-    display: none;
-  }
-
   .nav-btn {
     display: flex;
     flex-shrink: 0;
@@ -2731,11 +2690,6 @@ mtr > mtd:last-child {
   mask-size: 100% 28px;
 }
 
-.site-bar + .topbar {
-  padding-top: 1rem;
-  border-top: 0;
-}
-
 .span + .topbar {
   display: block;
   border-top: 0;
@@ -2755,8 +2709,6 @@ mtr > mtd:last-child {
   inset: 0;
 }
 
-a.brand,
-a.brand[aria-current],
 #site_path,
 #site_path > a {
   font-size: 2.75rem;
@@ -2764,10 +2716,6 @@ a.brand[aria-current],
   line-height: 1.1;
   font-variation-settings: "CASL" 1, "slnt" -8;
   --link: var(--fg);
-}
-
-a.brand {
-  text-shadow: 3px 3px 0 color-mix(in srgb, var(--accent) 55%, transparent);
 }
 
 .repo-tabs .tab {
@@ -3140,10 +3088,6 @@ svg:has(> use:is([href="#icon.git-commit"], [href="#icon.tree-view"], [href="#ic
 .action-index {
   display: block;
   padding-top: 1rem;
-}
-
-.site-bar ~ .topbar #site_path::before {
-  content: none;
 }
 
 .file-box > .ref-bar,

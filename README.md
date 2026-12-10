@@ -20,7 +20,7 @@ It will generate static html pages for the listed repos into `outdir`.
 - `-o outdir`: the site dir.
 - `-O owner`: the owner shown for repos whose `owner` file is missing or empty.
 - `-u repo`: rebuild only this repo plus any listed repo that has no pages yet.
-- `--site-nav file`: adds a navbar of links above every page. Pass it `-` to read from stdin.
+- `--site-nav file`: your own links for the bar above every page, which otherwise only links to the index. Pass it `-` to read from stdin.
 
 Each repo can have a `description` and an `owner` file.
 
