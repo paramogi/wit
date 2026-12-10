@@ -57,7 +57,7 @@ wit hardlinks the files into the site, at `<repo>/releases/<tag>/`, so keep the 
 
 This project was heavily inspired by [stagit](https://codemadness.org/git/stagit/log.html), which I was hosting before making wit, and also [srcdump.net](https://srcdump.net/).
 
-## AI disclousure
+## AI disclosure
 
 This project was started initially without AI, but eventually I realized I was spending too much time on it. I used Claude to do a lot of it, mostly UI stuff (I'm not a fan of UI stuff) and more advanced features.
 

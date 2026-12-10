@@ -20,7 +20,7 @@ use std::{
     process,
 };
 
-const USAGE: &str = "usage: wit [-O owner] [-u repo.git] [--site-nav file] -o outdir repo.git...";
+const USAGE: &str = "usage: wit [-O owner] [-u repo] [--site-nav file] -o outdir repo...";
 
 struct Args {
     owner: Option<String>,
