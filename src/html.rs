@@ -1014,7 +1014,7 @@ pub fn gen_releases(repo: &RepoInfo, sums: &[Vec<(usize, String)>], ahead: &[usi
         };
         let tag_name = escape_str(&release.tag);
         let since = format!(
-            "<span>{count}</span><span class=\"truncate\" title=\"{head}\">{head}</span><span>since</span>"
+            "<span>{count}&nbsp;</span><span class=\"truncate\" title=\"{head}\">{head}</span><span>&nbsp;since</span>"
         );
         let row = format!(
             "\

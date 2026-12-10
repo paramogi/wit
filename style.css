@@ -1836,7 +1836,6 @@ header.subtitle h2 {
 }
 
 .f-since {
-  gap: var(--icon-gap);
   min-width: 0;
 }
 
