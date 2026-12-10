@@ -39,9 +39,9 @@ const MARKDOWN_BOX: &str = "box markdown-body";
 
 pub const ARCHIVE_FORMATS: [&str; 2] = ["zip", "tar.gz"];
 
-const REPO_FILES: [(&str, &str, [&str; 2]); 2] = [
-    ("README", "book", README_NAMES),
-    ("LICENSE", "law", ["LICENSE", "COPYING"]),
+const REPO_FILES: [(&str, [&str; 2]); 2] = [
+    ("README", README_NAMES),
+    ("LICENSE", ["LICENSE", "COPYING"]),
 ];
 
 const IMAGE_TYPES: [(&str, &str); 6] = [
@@ -63,9 +63,7 @@ const LONG_WORD: usize = 50;
 
 const BASE64_CHARS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
-const ICONS: [(&str, &str); 26] = [
-    ("book", include_str!("icons/book.svg")),
-    ("law", include_str!("icons/law.svg")),
+const ICONS: [(&str, &str); 21] = [
     ("file-directory", include_str!("icons/file-directory.svg")),
     ("file", include_str!("icons/file.svg")),
     ("file-archive", include_str!("icons/file-archive.svg")),
@@ -75,10 +73,7 @@ const ICONS: [(&str, &str); 26] = [
     ),
     ("file-submodule", include_str!("icons/file-submodule.svg")),
     ("git-branch", include_str!("icons/git-branch.svg")),
-    ("git-commit", include_str!("icons/git-commit.svg")),
     ("tag", include_str!("icons/tag.svg")),
-    ("release", include_str!("icons/release.svg")),
-    ("tree-view", include_str!("icons/tree-view.svg")),
     ("chevron-down", include_str!("icons/chevron-down.svg")),
     ("chevron-right", include_str!("icons/chevron-right.svg")),
     ("chevron-up", include_str!("icons/chevron-up.svg")),
@@ -131,9 +126,9 @@ impl Tab {
             Tab::Summary => "",
             Tab::Tree => "action-code",
             Tab::Commits => "action-commits",
-            Tab::Branches => "action-branches",
+            Tab::Branches => "",
             Tab::Tags => "",
-            Tab::Releases => "action-releases",
+            Tab::Releases => "",
         }
     }
 
@@ -247,7 +242,6 @@ struct DocLink {
     current: &'static str,
     href: String,
     label: &'static str,
-    icon: &'static str,
 }
 
 fn doc_links(nav: &RepoNav, repo_root: &str) -> Vec<DocLink> {
@@ -259,7 +253,7 @@ fn doc_links(nav: &RepoNav, repo_root: &str) -> Vec<DocLink> {
     };
     REPO_FILES
         .iter()
-        .filter_map(|&(label, icon, names)| {
+        .filter_map(|&(label, names)| {
             let path = follow_links(git_ref, &repo_file(root, &names)?.name)?;
             let href = path_href(git_ref, repo_root, &path)?;
             Some(DocLink {
@@ -270,7 +264,6 @@ fn doc_links(nav: &RepoNav, repo_root: &str) -> Vec<DocLink> {
                 },
                 href: escape_str(&href),
                 label,
-                icon,
             })
         })
         .collect()
@@ -470,16 +463,14 @@ fn wrap_page(title: &str, nav: Option<&RepoNav>, body: &str) -> String {
                     "<nav class=\"nav-icons docs-{}\" aria-label=\"documents\">\n",
                     docs.len()
                 ));
-                for doc in &docs {
-                    let DocLink {
-                        current,
-                        href,
-                        label,
-                        ..
-                    } = doc;
+                for DocLink {
+                    current,
+                    href,
+                    label,
+                } in &docs
+                {
                     header.push_str(&format!(
-                        "<a{current} href=\"{href}\" aria-label=\"{label}\" title=\"{label}\">{}<span>{label}</span></a>\n",
-                        icon(doc.icon)
+                        "<a{current} href=\"{href}\" aria-label=\"{label}\" title=\"{label}\"><span>{label}</span></a>\n"
                     ));
                 }
                 header.push_str("</nav>\n");
@@ -489,16 +480,14 @@ fn wrap_page(title: &str, nav: Option<&RepoNav>, body: &str) -> String {
             ));
             if !docs.is_empty() {
                 header.push_str("<nav class=\"repo-docs\" aria-label=\"documents\">\n");
-                for doc in &docs {
-                    let DocLink {
-                        current,
-                        href,
-                        label,
-                        ..
-                    } = doc;
+                for DocLink {
+                    current,
+                    href,
+                    label,
+                } in &docs
+                {
                     header.push_str(&format!(
-                        "<a class=\"doc-link\"{current} href=\"{href}\">{}{label}</a>\n",
-                        icon(doc.icon)
+                        "<a class=\"doc-link\"{current} href=\"{href}\">{label}</a>\n"
                     ));
                 }
                 header.push_str("</nav>\n");
@@ -573,7 +562,7 @@ pub fn gen_index(repos: &[RepoInfo]) -> String {
 <li class=\"repo-row\">\n\
 <div class=\"mini\" style=\"-webkit-mask-image:url({dir}/mini.png);mask-image:url({dir}/mini.png)\" aria-hidden=\"true\"></div>\n\
 <h2 class=\"flex repo-name\"><a class=\"truncate row-link\" href=\"{dir}/\">{name}</a></h2>\n\
-<p class=\"repo-date\"><span class=\"repo-date-label\">last commit </span>{}</p>\n\
+<p class=\"repo-date\">last commit {}</p>\n\
 <p class=\"repo-desc{empty}\">{description}</p>\n\
 <div class=\"repo-links\">{links}</div>\n\
 </li>\n\
@@ -586,11 +575,7 @@ pub fn gen_index(repos: &[RepoInfo]) -> String {
     wrap_page("repositories", None, &body)
 }
 
-pub fn gen_summary(
-    repo: &RepoInfo,
-    last: &HashMap<String, &CommitInfo>,
-    counts: &HashMap<String, usize>,
-) -> String {
+pub fn gen_summary(repo: &RepoInfo, last: &HashMap<String, &CommitInfo>) -> String {
     let nav = RepoNav {
         repo,
         git_ref: &repo.head_dir,
@@ -605,7 +590,7 @@ pub fn gen_summary(
         && let Some(root) = root_dir(head)
     {
         body.push_str(
-            "<div class=\"summary-tree\">\n<header class=\"subtitle\">\n<h2 class=\"crumbs\">files</h2>\n</header>\n",
+            "<div class=\"summary-tree\">\n<header class=\"subtitle\">\n<h2>files</h2>\n</header>\n",
         );
         let cells = dir_head("", head, root, last);
         body.push_str(&ref_bar(repo, head, "", "", &cells, "true"));
@@ -644,9 +629,8 @@ pub fn gen_summary(
     body.push_str(&meta_row("last commit", "", &last_commit));
     if let Some(release) = repo.releases.first() {
         let link = format!(
-            "<a href=\"{}\" class=\"release-id\">{}<span class=\"truncate\">{}</span></a>{dot}{}",
+            "<a href=\"{}\" class=\"release-id\"><span class=\"truncate\">{}</span></a>{dot}{}",
             Tab::Releases.href(""),
-            icon("release"),
             escape_str(&release.tag),
             release.date.format(DATE)
         );
@@ -668,15 +652,8 @@ pub fn gen_summary(
                 .position(|b| b.dir == r.dir)
                 .unwrap_or_default();
             let href = format!("{}#branch-{}", Tab::Branches.href(""), n + 1);
-            let info = commit_link(&format!("commits/{}", r.id), &r.id, &r.summary);
-            side_ref_row(
-                &ref_icon(r),
-                &r.name,
-                &href,
-                &info,
-                &fold_links(r, counts[&r.dir], ""),
-                &r.date,
-            )
+            let info = title_link(&format!("commits/{}", r.id), &r.summary);
+            side_ref_row(&r.name, &href, &info, &tree_link(r, ""), &r.date)
         })
         .collect();
     write_side_list(&mut body, Tab::Branches, &rows);
@@ -688,7 +665,6 @@ pub fn gen_summary(
         .map(|(n, r)| {
             let href = format!("{}#tag-{}", Tab::Tags.href(""), n + 1);
             side_ref_row(
-                &ref_icon(r),
                 &r.name,
                 &href,
                 &escape_str(r.message()),
@@ -711,7 +687,6 @@ pub fn gen_summary(
                 plural(files)
             );
             side_ref_row(
-                &icon("release"),
                 &release.tag,
                 &href,
                 &escape_str(&release.title),
@@ -727,7 +702,6 @@ pub fn gen_summary(
 }
 
 fn side_ref_row(
-    icon: &str,
     name: &str,
     href: &str,
     info: &str,
@@ -737,7 +711,7 @@ fn side_ref_row(
     format!(
         "\
 <section class=\"px row tree-row border-b side-ref\">\n\
-<div class=\"flex items-center gap\"><div class=\"branch-name flex-1 flex items-center\"><a class=\"flex items-center gap row-link\" href=\"{href}\">{icon}<span class=\"truncate\">{}</span></a></div><span class=\"f-links\">{links}</span></div>\n\
+<div class=\"flex items-center gap\"><div class=\"branch-name flex-1 flex items-center\"><a class=\"flex items-center gap row-link\" href=\"{href}\"><span class=\"truncate\">{}</span></a></div><span class=\"f-links\">{links}</span></div>\n\
 <div class=\"flex items-center gap text-xs side-ref-info\"><span class=\"flex-1 truncate\">{info}</span><span>{}</span></div>\n\
 </section>\n\
 ",
@@ -757,7 +731,7 @@ fn write_side_list(body: &mut String, tab: Tab, rows: &str) {
 <header class=\"subtitle\">\n\
 <h2>{label}</h2>\n\
 </header>\n\
-<div class=\"box p-0 side-list\">\n\
+<div class=\"box p-0\">\n\
 {rows}\
 <div class=\"row side-all px\">\n<a class=\"row-link\" href=\"{}\">all {label}</a>\n</div>\n\
 </div>\n\
@@ -799,7 +773,7 @@ pub fn gen_branches(
         let links = fold_links(git_ref, counts[&git_ref.dir], "../");
         let body = fold_body(&caption, &links, log, "");
         let id = format!("branch-{}", i + 1);
-        rows.push(ref_fold(git_ref, &id, "", &meta, &body));
+        rows.push(ref_fold(git_ref, &id, &meta, &body));
     }
     gen_refs(repo, Tab::Branches, &fold_page("default", &rows))
 }
@@ -843,7 +817,7 @@ pub fn gen_tags(
         };
         let body = fold_body(&caption, &links, log, &more);
         let id = format!("tag-{}", i + 1);
-        rows.push(ref_fold(git_ref, &id, "", &meta, &body));
+        rows.push(ref_fold(git_ref, &id, &meta, &body));
     }
     gen_refs(repo, Tab::Tags, &fold_page("latest", &rows))
 }
@@ -892,18 +866,16 @@ fn fold_page(first: &str, rows: &[String]) -> String {
 
 fn tree_link(git_ref: &RefInfo, prefix: &str) -> String {
     format!(
-        "<a class=\"flex items-center\" href=\"{prefix}{}\">{}<span>files</span></a>",
-        Tab::Tree.href(&git_ref.dir),
-        icon("tree-view")
+        "<a class=\"flex items-center\" href=\"{prefix}{}\"><span>files</span></a>",
+        Tab::Tree.href(&git_ref.dir)
     )
 }
 
 fn fold_links(git_ref: &RefInfo, commits: usize, prefix: &str) -> String {
     format!(
-        "{}<a class=\"flex items-center\" href=\"{prefix}{}\">{}<span>{}</span></a>",
+        "{}<a class=\"flex items-center\" href=\"{prefix}{}\"><span>{}</span></a>",
         tree_link(git_ref, prefix),
         Tab::Commits.href(&git_ref.dir),
-        icon("git-commit"),
         commit_count(commits)
     )
 }
@@ -931,17 +903,15 @@ fn fold_body(caption: &(String, String), links: &str, log: &RefLog, more: &str) 
     )
 }
 
-fn ref_fold(git_ref: &RefInfo, id: &str, note: &str, meta: &str, body: &str) -> String {
+fn ref_fold(git_ref: &RefInfo, id: &str, meta: &str, body: &str) -> String {
     format!(
         "\
-<details class=\"f-item\" open><summary class=\"f-row\"><span class=\"f-chevron\">{}{}</span><span id=\"{id}\" class=\"flex items-center branch-name f-ref\">{}<span class=\"truncate\">{}</span></span><span class=\"f-sub\"><span class=\"f-note truncate\">{}</span><span class=\"f-meta\">{meta}</span><span class=\"f-date\">{}</span></span></summary>\n\
+<details class=\"f-item\" open><summary class=\"f-row\"><span class=\"f-chevron\">{}{}</span><span id=\"{id}\" class=\"flex items-center branch-name f-ref\"><span class=\"truncate\">{}</span></span><span class=\"f-sub\"><span class=\"f-meta\">{meta}</span><span class=\"f-date\">{}</span></span></summary>\n\
 <div class=\"f-body\">\n{body}</div></details>\n\
 ",
         icon("chevron-right"),
         icon("chevron-down"),
-        ref_icon(git_ref),
         escape_str(&git_ref.name),
-        escape_str(note),
         git_ref.date.format(DATE)
     )
 }
@@ -971,9 +941,8 @@ pub fn gen_releases(repo: &RepoInfo, sums: &[Vec<(usize, String)>], ahead: &[usi
         };
         let downloads = sums.len();
         let links = format!(
-            "<a class=\"flex items-center\" href=\"../{}\">{}<span>files</span></a>",
-            Tab::Tree.href(&tag.dir),
-            icon("tree-view")
+            "<a class=\"flex items-center\" href=\"../{}\"><span>files</span></a>",
+            Tab::Tree.href(&tag.dir)
         );
         let section = |text: &str, links: &str, inner: &str| {
             let links = if links.is_empty() {
@@ -1036,13 +1005,12 @@ pub fn gen_releases(repo: &RepoInfo, sums: &[Vec<(usize, String)>], ahead: &[usi
         );
         let row = format!(
             "\
-<details class=\"f-item f-release\" open><summary class=\"f-row\"><span class=\"f-chevron\">{}{}</span><span id=\"release-{}\" class=\"flex items-center branch-name f-ref\">{}<a class=\"truncate f-tag\" href=\"../{}#tag-{}\" title=\"{tag_name}\">{tag_name}</a>{title}</span><span class=\"flex items-center f-side\"><a class=\"flex f-since\" href=\"../{}\">{since}</a><span class=\"dot\"></span>{}</span></summary>\n\
+<details class=\"f-item f-release\" open><summary class=\"f-row\"><span class=\"f-chevron\">{}{}</span><span id=\"release-{}\" class=\"flex items-center branch-name f-ref\"><a class=\"truncate f-tag\" href=\"../{}#tag-{}\" title=\"{tag_name}\">{tag_name}</a>{title}</span><span class=\"flex items-center f-side\"><a class=\"flex f-since\" href=\"../{}\">{since}</a><span class=\"dot\"></span>{}</span></summary>\n\
 <div class=\"f-body\">\n{content}</div></details>\n\
 ",
             icon("chevron-right"),
             icon("chevron-down"),
             n + 1,
-            icon("release"),
             Tab::Tags.href(""),
             tag_n + 1,
             Tab::Commits.href(&repo.head_dir),
@@ -1086,9 +1054,15 @@ fn summary_cell(repo_root: &str, id: &str, summary: &str) -> String {
 fn commit_link(href: &str, id: &str, summary: &str) -> String {
     let summary = escape_str(summary);
     format!(
-        "<a class=\"commit-link row-link\" href=\"{href}\" title=\"{summary}\">{}<span class=\"commit-id\">{}</span><span class=\"dot\"></span><span class=\"truncate\">{summary}</span></a>",
-        icon("git-commit"),
+        "<a class=\"commit-link row-link\" href=\"{href}\" title=\"{summary}\"><span class=\"commit-id\">{}</span><span class=\"dot\"></span><span class=\"truncate\">{summary}</span></a>",
         &id[..7]
+    )
+}
+
+fn title_link(href: &str, summary: &str) -> String {
+    let summary = escape_str(summary);
+    format!(
+        "<a class=\"commit-link row-link\" href=\"{href}\" title=\"{summary}\"><span class=\"truncate\">{summary}</span></a>"
     )
 }
 
@@ -1098,15 +1072,14 @@ fn commit_cells(repo_root: &str, id: &str, summary: &str, date: &DateTime<FixedO
 <div class=\"flex flex-2 tree-commit\">{}</div>\n\
 {}\
 ",
-        commit_link(&format!("{repo_root}commits/{id}"), id, summary),
+        title_link(&format!("{repo_root}commits/{id}"), summary),
         date_cell(date)
     )
 }
 
 fn short_id(repo_root: &str, id: &str) -> String {
     format!(
-        "<a href=\"{repo_root}commits/{id}\" class=\"commit-id\">{}{}</a>",
-        icon("git-commit"),
+        "<a href=\"{repo_root}commits/{id}\" class=\"commit-id\">{}</a>",
         &id[..7]
     )
 }
@@ -1388,7 +1361,11 @@ pub fn gen_commits(
             commit,
             Some(&stats[&commit.id]),
             &labels,
-            &repo_root,
+            &commit_link(
+                &format!("{repo_root}commits/{}", commit.id),
+                &commit.id,
+                &commit.summary,
+            ),
             joined,
             &format_zoned(&commit.committer_date, "%H:%M"),
         );
@@ -1466,7 +1443,7 @@ pub fn gen_commit(
     let parents: Vec<String> = diff
         .parents
         .iter()
-        .map(|id| format!("<a href=\"../{id}\">{}{}</a>", icon("git-commit"), &id[..7]))
+        .map(|id| format!("<a href=\"../{id}\">{}</a>", &id[..7]))
         .collect();
     let parents = match parents.len() {
         0 => String::new(),
@@ -1498,7 +1475,7 @@ pub fn gen_commit(
         "\
 <div class=\"file-box commit-box\">\n{}<div class=\"box commit-head\">\n\
 <div class=\"commit-msg\">\n\
-<div class=\"flex flex-wrap commit-top\"><span class=\"commit-id\">{}{short}</span>{parents}</div>\n\
+<div class=\"flex flex-wrap commit-top\"><span class=\"commit-id\">{short}</span>{parents}</div>\n\
 <div class=\"commit-title\">{}</div>\n\
 {message_body}\
 </div>\n\
@@ -1511,7 +1488,6 @@ pub fn gen_commit(
 </div>\n\
 ",
         plate("details"),
-        icon("git-commit"),
         break_long_words(&commit.summary),
         escape_str(&commit.author_name),
         escape_str(&commit.author_email),
@@ -1521,8 +1497,13 @@ pub fn gen_commit(
         format_zoned(&commit.committer_date, format)
     );
     let (changed, totals) = diff_summary(diff);
+    let totals = if totals.is_empty() {
+        totals
+    } else {
+        format!("<span class=\"ml-auto\">{totals}</span>")
+    };
     body.push_str(&format!(
-        "<div class=\"box joined commit-files\">\n<div class=\"flex items-center gap commit-changes\"><span>{changed}</span><span class=\"ml-auto\">{totals}</span></div>\n"
+        "<div class=\"box joined commit-files\">\n<div class=\"flex items-center gap commit-changes\"><span>{changed}</span>{totals}</div>\n"
     ));
     for (n, file) in diff.files.iter().enumerate() {
         body.push_str(&format!(
@@ -1571,9 +1552,7 @@ pub fn gen_commit(
 }
 
 fn plate(name: &str) -> String {
-    format!(
-        "<header class=\"subtitle\">\n<h2 class=\"crumbs\"><span class=\"here\">{name}</span></h2>\n</header>\n"
-    )
+    format!("<header class=\"subtitle\">\n<h2>{name}</h2>\n</header>\n")
 }
 
 fn status_icon(status: char) -> String {
@@ -1881,7 +1860,7 @@ fn path_heading(repo: &RepoInfo, git_ref: &RefInfo, path: &str, repo_root: &str)
         .map(|(up, name)| {
             let name = escape_str(name);
             if up == parts.len() {
-                format!("<span class=\"here\">{name}</span>")
+                format!("<span>{name}</span>")
             } else {
                 let dir = join_path(&git_ref.dir, &parts[..up].join("/"));
                 format!("<a href=\"{repo_root}{}\">{name}</a>", Tab::Tree.href(&dir))
@@ -2161,11 +2140,10 @@ fn write_commit_row(
     commit: &CommitInfo,
     stat: Option<&str>,
     labels: &str,
-    repo_root: &str,
+    link: &str,
     joined: &str,
     date: &str,
 ) {
-    let href = format!("{repo_root}commits/{}", commit.id);
     let stat = stat
         .map(|stat| format!("<div class=\"commit-stat\"><div>{stat}</div></div>\n"))
         .unwrap_or_default();
@@ -2186,7 +2164,7 @@ fn write_commit_row(
 </div>\n\
 ",
         escape_str(&commit.author_name),
-        commit_link(&href, &commit.id, &commit.summary)
+        link
     ));
 }
 
@@ -2197,7 +2175,8 @@ fn write_briefs(body: &mut String, repo: &RepoInfo) {
         let joined = if n == 0 { "" } else { " joined" };
         let labels = ref_labels(repo, &commit.id, "", &mut menus);
         let date = commit.committer_date.format(DATE).to_string();
-        write_commit_row(body, commit, None, &labels, "", joined, &date);
+        let link = title_link(&format!("commits/{}", commit.id), &commit.summary);
+        write_commit_row(body, commit, None, &labels, &link, joined, &date);
     }
     body.push_str(&format!(
         "\

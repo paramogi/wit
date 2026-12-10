@@ -705,7 +705,6 @@ main {
 .doc-link,
 .file-size,
 .site-footer,
-.f-note,
 .f-meta,
 .f-date,
 .f-side {
@@ -1733,12 +1732,8 @@ header.subtitle h2 {
 }
 
 @media only screen and (min-width: 701px) {
-  .f-list:has(.f-note:empty) {
+  .f-list:has(.f-sub) {
     grid-template-columns: max-content minmax(0, 1fr) max-content max-content;
-  }
-
-  .f-note:empty {
-    display: none;
   }
 
   .f-meta {
@@ -2007,10 +2002,6 @@ summary.f-top:hover {
     display: flex;
     grid-area: 2 / 2 / auto / -1;
     justify-content: space-between;
-  }
-
-  .f-note {
-    display: none;
   }
 
   .f-row:has(.f-sub) .f-ref,
@@ -2504,13 +2495,13 @@ mtr > mtd:last-child {
     max-width: calc(100% - 1.5rem);
   }
 
-  .file-plate > header.subtitle:has(> .crumbs) {
+  .file-plate:is(.diff, .file-page) > header.subtitle {
     grid-column: 1 / -1;
     justify-self: start;
   }
 
   .crumbs > a,
-  .crumbs > .here {
+  .crumbs > :last-child {
     overflow: hidden;
     text-overflow: ellipsis;
   }
@@ -2520,7 +2511,7 @@ mtr > mtd:last-child {
     min-width: 1ch;
   }
 
-  .crumbs > .here {
+  .crumbs > :last-child {
     min-width: 0;
   }
 
@@ -3058,15 +3049,6 @@ html:has(.file-page) {
   .summary-meta-key {
     width: 6rem;
   }
-}
-
-svg:has(> use:is([href="#icon.git-commit"], [href="#icon.tree-view"], [href="#icon.release"], [href="#icon.law"], [href="#icon.book"])),
-.summary-layout .commit-link > :is(.commit-id, .dot),
-.ref-commit .commit-link > :is(.commit-id, .dot),
-.f-ref > svg,
-.side-ref .f-links a[href^="commits/"],
-.side-ref svg:has(> use:is([href="#icon.git-branch"], [href="#icon.tag"], [href="#icon.release"])) {
-  display: none;
 }
 
 .site-bar {
