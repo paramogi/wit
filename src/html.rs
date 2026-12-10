@@ -1502,7 +1502,7 @@ pub fn gen_commit(
 
     let mut body = format!(
         "\
-<div class=\"box commit-head\">\n\
+<div class=\"file-box commit-box\">\n{}<div class=\"box commit-head\">\n\
 <div class=\"commit-msg\">\n\
 <div class=\"flex flex-wrap commit-top\"><span class=\"commit-id\">{}{short}</span>{parents}</div>\n\
 <div class=\"commit-title\">{}</div>\n\
@@ -1516,6 +1516,7 @@ pub fn gen_commit(
 </div>\n\
 </div>\n\
 ",
+        plate("details"),
         icon("git-commit"),
         break_long_words(&commit.summary),
         escape_str(&commit.author_name),
@@ -1537,16 +1538,16 @@ pub fn gen_commit(
             file_stat(file)
         ));
     }
-    body.push_str("</div>\n");
+    body.push_str("</div>\n</div>\n");
     for (n, file) in diff.files.iter().enumerate() {
         body.push_str(&format!(
             "\
-<div>\n\
-<div id=\"diff-{n}\" class=\"box sticky flex items-center diff-head\">\n\
-<div class=\"flex-1 flex items-center\"><a class=\"flex items-center gap\" href=\"#diff-{n}\">{}<span>{}</span></a></div>\n\
+<div class=\"file-plate diff\" id=\"diff-{n}\">\n{}<div class=\"flex items-center file-head diff-head\">\n\
+<div class=\"flex-1 flex items-center\"><a class=\"flex items-center gap\" href=\"#diff-{n}\">{}<span class=\"truncate\">{}</span></a></div>\n\
 <div class=\"diff-stat\">{}</div>\n\
 </div>\n\
 ",
+            plate("diff"),
             status_icon(file.status),
             change_path(file),
             file_stat(file)
@@ -1573,6 +1574,12 @@ pub fn gen_commit(
 
     let title = format!("{}/{short}: {}", repo.name, commit.summary);
     wrap_page(&title, Some(&nav), &body)
+}
+
+fn plate(name: &str) -> String {
+    format!(
+        "<header class=\"subtitle\">\n<h2 class=\"crumbs\"><span class=\"here\">{name}</span></h2>\n</header>\n"
+    )
 }
 
 fn status_icon(status: char) -> String {
