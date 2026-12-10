@@ -570,6 +570,7 @@ pub fn gen_index(repos: &[RepoInfo]) -> String {
         body.push_str(&format!(
             "\
 <li class=\"repo-row\">\n\
+<div class=\"mini\" style=\"-webkit-mask-image:url({dir}/mini.png);mask-image:url({dir}/mini.png)\" aria-hidden=\"true\"></div>\n\
 <h2 class=\"flex repo-name\"><a class=\"truncate row-link\" href=\"{dir}/\">{name}</a></h2>\n\
 <p class=\"repo-date\"><span class=\"repo-date-label\">last commit </span>{}</p>\n\
 <p class=\"repo-desc{empty}\">{description}</p>\n\
