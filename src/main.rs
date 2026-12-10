@@ -67,23 +67,24 @@ fn parse_args() -> Result<Args> {
     })
 }
 
+fn create_parent(path: &Path) -> io::Result<()> {
+    fs::create_dir_all(path.parent().unwrap_or(Path::new("")))
+}
+
 fn write_file(path: &Path, contents: impl AsRef<[u8]>) -> Result<()> {
-    let dir = path.parent().unwrap_or(Path::new(""));
-    fs::create_dir_all(dir)
+    create_parent(path)
         .and_then(|()| fs::write(path, contents))
         .with_context(|| path.display().to_string())
 }
 
 fn link_file(from: &Path, to: &Path) -> Result<()> {
-    let dir = to.parent().unwrap_or(Path::new(""));
-    fs::create_dir_all(dir)
+    create_parent(to)
         .and_then(|()| fs::hard_link(from, to).or_else(|_| fs::copy(from, to).map(drop)))
         .with_context(|| to.display().to_string())
 }
 
 fn write_archive(repo: &RepoInfo, tag: &str, format: &str, to: &Path) -> Result<()> {
-    let dir = to.parent().unwrap_or(Path::new(""));
-    fs::create_dir_all(dir).with_context(|| dir.display().to_string())?;
+    create_parent(to).with_context(|| to.display().to_string())?;
     let output = process::Command::new("git")
         .arg("--git-dir")
         .arg(repo.git.path())

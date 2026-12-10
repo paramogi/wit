@@ -167,6 +167,14 @@ pub fn icon(name: &str) -> String {
     )
 }
 
+fn dropdown_icons() -> String {
+    icon("chevron-down") + &icon("chevron-up")
+}
+
+fn fold_icons() -> String {
+    icon("chevron-right") + &icon("chevron-down")
+}
+
 fn ref_icon(git_ref: &RefInfo) -> String {
     if git_ref.is_tag() {
         icon("tag")
@@ -285,14 +293,8 @@ fn write_readme(body: &mut String, repo: &RepoInfo, git_ref: &RefInfo, dir: &Dir
     else {
         return;
     };
-    body.push_str(
-        "\
-<div class=\"file-plate\">\n\
-<header class=\"subtitle\">\n\
-<h2>readme</h2>\n\
-</header>\n\
-",
-    );
+    body.push_str("<div class=\"file-plate\">\n");
+    body.push_str(&plate("readme"));
     let content = blob.content();
     let markdown = is_markdown(&entry.name);
     write_file_head(body, "", entry, content, markdown);
@@ -382,6 +384,10 @@ fn site_bar(root: &str, current: &str) -> String {
     format!("<nav class=\"site-bar\" aria-label=\"site\">\n{links}</nav>\n")
 }
 
+fn mask(url: &str) -> String {
+    format!("-webkit-mask-image:url({url});mask-image:url({url})")
+}
+
 fn history(repo: &RepoInfo, repo_root: &str) -> String {
     let dates = || repo.commit_list.iter().map(|c| c.committer_date);
     let (first, last) = (dates().min(), dates().max());
@@ -391,9 +397,10 @@ fn history(repo: &RepoInfo, repo_root: &str) -> String {
     };
     format!(
         "\
-<div class=\"strip\" style=\"-webkit-mask-image:url({repo_root}strip.png);mask-image:url({repo_root}strip.png)\" role=\"img\" aria-label=\"commit history of {}\"></div>\n\
+<div class=\"strip\" style=\"{}\" role=\"img\" aria-label=\"commit history of {}\"></div>\n\
 <p class=\"span\"><span>{}</span><span class=\"span-recent\">{}</span><span>{}</span></p>\n\
 ",
+        mask(&format!("{repo_root}strip.png")),
         escape_str(&repo.name),
         month(first),
         month(
@@ -458,52 +465,41 @@ fn wrap_page(title: &str, nav: Option<&RepoNav>, body: &str) -> String {
             let menu = format!(
                 "\
 <span class=\"nav-only\">/</span>\n\
-<button type=\"button\" class=\"nav-btn\" popovertarget=\"nav-menu\">{}{}{}</button>\n\
+<button type=\"button\" class=\"nav-btn\" popovertarget=\"nav-menu\">{}{}</button>\n\
 <div class=\"ref-menu-list nav-menu\" id=\"nav-menu\" popover>\n{items}</div>\n\
 ",
                 nav.tab.label(),
-                icon("chevron-down"),
-                icon("chevron-up")
+                dropdown_icons()
             );
             header = site_bar(&root, " aria-current=\"true\"");
             header.push_str(&history(nav.repo, &repo_root));
-            header.push_str(&format!(
-                "<header class=\"topbar\">\n<div id=\"header\">\n{site_path}{menu}"
-            ));
-            if !docs.is_empty() {
-                header.push_str(&format!(
-                    "<nav class=\"nav-icons docs-{}\" aria-label=\"documents\">\n",
-                    docs.len()
+            let mut doc_icons = String::new();
+            let mut doc_tabs = String::new();
+            for DocLink {
+                current,
+                href,
+                label,
+            } in &docs
+            {
+                doc_icons.push_str(&format!(
+                    "<a{current} href=\"{href}\" aria-label=\"{label}\" title=\"{label}\"><span>{label}</span></a>\n"
                 ));
-                for DocLink {
-                    current,
-                    href,
-                    label,
-                } in &docs
-                {
-                    header.push_str(&format!(
-                        "<a{current} href=\"{href}\" aria-label=\"{label}\" title=\"{label}\"><span>{label}</span></a>\n"
-                    ));
-                }
-                header.push_str("</nav>\n");
+                doc_tabs.push_str(&format!(
+                    "<a class=\"doc-link\"{current} href=\"{href}\">{label}</a>\n"
+                ));
+            }
+            if !docs.is_empty() {
+                doc_icons = format!(
+                    "<nav class=\"nav-icons docs-{}\" aria-label=\"documents\">\n{doc_icons}</nav>\n",
+                    docs.len()
+                );
+                doc_tabs = format!(
+                    "<nav class=\"repo-docs\" aria-label=\"documents\">\n{doc_tabs}</nav>\n"
+                );
             }
             header.push_str(&format!(
-                "</div>\n<nav class=\"repo-tabs\" aria-label=\"repository\">\n{tabs}</nav>\n"
+                "<header class=\"topbar\">\n<div id=\"header\">\n{site_path}{menu}{doc_icons}</div>\n<nav class=\"repo-tabs\" aria-label=\"repository\">\n{tabs}</nav>\n{doc_tabs}"
             ));
-            if !docs.is_empty() {
-                header.push_str("<nav class=\"repo-docs\" aria-label=\"documents\">\n");
-                for DocLink {
-                    current,
-                    href,
-                    label,
-                } in &docs
-                {
-                    header.push_str(&format!(
-                        "<a class=\"doc-link\"{current} href=\"{href}\">{label}</a>\n"
-                    ));
-                }
-                header.push_str("</nav>\n");
-            }
             header.push_str("</header>\n");
             nav.tab.main_class()
         }
@@ -572,13 +568,14 @@ pub fn gen_index(repos: &[RepoInfo]) -> String {
         body.push_str(&format!(
             "\
 <li class=\"repo-row\">\n\
-<div class=\"mini\" style=\"-webkit-mask-image:url({dir}/mini.png);mask-image:url({dir}/mini.png)\" aria-hidden=\"true\"></div>\n\
+<div class=\"mini\" style=\"{}\" aria-hidden=\"true\"></div>\n\
 <h2 class=\"flex repo-name\"><a class=\"truncate row-link\" href=\"{dir}/\">{name}</a></h2>\n\
 <p class=\"repo-date\">last commit {}</p>\n\
 <p class=\"repo-desc{empty}\">{description}</p>\n\
 <div class=\"repo-links\">{links}</div>\n\
 </li>\n\
 ",
+            mask(&format!("{dir}/mini.png")),
             repo.commit_list[0].committer_date.format(DATE),
         ));
     }
@@ -601,9 +598,8 @@ pub fn gen_summary(repo: &RepoInfo, last: &HashMap<String, &CommitInfo>) -> Stri
     if let Some(head) = head
         && let Some(root) = root_dir(head)
     {
-        body.push_str(
-            "<div class=\"summary-tree\">\n<header class=\"subtitle\">\n<h2>files</h2>\n</header>\n",
-        );
+        body.push_str("<div class=\"summary-tree\">\n");
+        body.push_str(&plate("files"));
         let cells = dir_head("", head, root, last);
         body.push_str(&ref_bar(repo, head, "", "", &cells, "true"));
         let tree_dir = format!("tree/{}/", repo.head_dir);
@@ -626,9 +622,10 @@ pub fn gen_summary(repo: &RepoInfo, last: &HashMap<String, &CommitInfo>) -> Stri
     let dot = "&nbsp;&centerdot;&nbsp;";
     let newest = &repo.commit_list[0];
     let (empty, description) = description(repo);
-    body.push_str(
-        "<div class=\"summary-meta-box\">\n<header class=\"subtitle\">\n<h2>about</h2>\n</header>\n<div class=\"box p-0\">\n",
-    );
+    body.push_str(&format!(
+        "<div class=\"summary-meta-box\">\n{}<div class=\"box p-0\">\n",
+        plate("about")
+    ));
     body.push_str(&meta_row("", empty, &description));
     if !repo.owner.is_empty() {
         body.push_str(&meta_row("owner", " truncate", &escape_str(&repo.owner)));
@@ -659,7 +656,7 @@ pub fn gen_summary(repo: &RepoInfo, last: &HashMap<String, &CommitInfo>) -> Stri
         .enumerate()
         .map(|(n, r)| {
             let href = format!("{}#branch-{}", Tab::Branches.href(""), n + 1);
-            let info = title_link(&format!("commits/{}", r.id), &r.summary);
+            let info = commit_link(&format!("commits/{}", r.id), None, &r.summary);
             side_ref_row(&r.name, &href, &info, &tree_link(r, ""), &r.date)
         })
         .collect();
@@ -735,15 +732,13 @@ fn write_side_list(body: &mut String, tab: Tab, rows: &str) {
     body.push_str(&format!(
         "\
 <div>\n\
-<header class=\"subtitle\">\n\
-<h2>{label}</h2>\n\
-</header>\n\
-<div class=\"box p-0\">\n\
+{}<div class=\"box p-0\">\n\
 {rows}\
 <div class=\"row side-all px\">\n<a class=\"row-link\" href=\"{}\">all {label}</a>\n</div>\n\
 </div>\n\
 </div>\n\
 ",
+        plate(label),
         tab.href("")
     ));
 }
@@ -774,7 +769,7 @@ pub fn gen_branches(
         let parts: Vec<String> = [("ahead", log.new), ("behind", log.behind)]
             .iter()
             .filter(|(_, n)| *n > 0)
-            .map(|(word, n)| format!("{n} commit{} {word}", plural(*n)))
+            .map(|(word, n)| format!("{} {word}", commit_noun(*n)))
             .collect();
         let meta = if i == 0 {
             String::new()
@@ -901,7 +896,7 @@ fn fold_body(caption: &(String, String), links: &str, log: &RefLog, more: &str) 
             let href = format!("../commits/{}", commit.id);
             format!(
                 "<li class=\"row\">{}{}</li>\n",
-                commit_link(&href, &commit.id, &commit.summary),
+                commit_link(&href, Some(&commit.id), &commit.summary),
                 date_cell(&commit.committer_date)
             )
         })
@@ -919,26 +914,16 @@ fn fold_body(caption: &(String, String), links: &str, log: &RefLog, more: &str) 
 fn ref_fold(git_ref: &RefInfo, id: &str, meta: &str, body: &str) -> String {
     format!(
         "\
-<details class=\"f-item\" open><summary class=\"f-row\"><span class=\"f-chevron\">{}{}</span><span id=\"{id}\" class=\"flex items-center branch-name f-ref\"><span class=\"truncate\">{}</span></span><span class=\"f-sub\"><span class=\"f-meta\">{meta}</span><span class=\"f-date\">{}</span></span></summary>\n\
+<details class=\"f-item\" open><summary class=\"f-row\"><span class=\"f-chevron\">{}</span><span id=\"{id}\" class=\"flex items-center branch-name f-ref\"><span class=\"truncate\">{}</span></span><span class=\"f-sub\"><span class=\"f-meta\">{meta}</span><span class=\"f-date\">{}</span></span></summary>\n\
 <div class=\"f-body\">\n{body}</div></details>\n\
 ",
-        icon("chevron-right"),
-        icon("chevron-down"),
+        fold_icons(),
         escape_str(&git_ref.name),
         git_ref.date.format(DATE)
     )
 }
 
 pub fn gen_releases(repo: &RepoInfo, sums: &[Vec<(usize, String)>], ahead: &[usize]) -> String {
-    let nav = RepoNav {
-        repo,
-        git_ref: &repo.head_dir,
-        tab: Tab::Releases,
-        depth: 1,
-        path: "",
-        commits: repo.commit_list.len(),
-    };
-
     let mut rows = Vec::new();
     let head = escape_str(head_name(repo));
     let mut used = page_ids();
@@ -954,10 +939,7 @@ pub fn gen_releases(repo: &RepoInfo, sums: &[Vec<(usize, String)>], ahead: &[usi
             format!("<span class=\"truncate rel-title\" title=\"{title}\">{title}</span>")
         };
         let downloads = sums.len();
-        let links = format!(
-            "<a class=\"flex items-center\" href=\"../{}\"><span>files</span></a>",
-            Tab::Tree.href(&tag.dir)
-        );
+        let links = tree_link(tag, "../");
         let section = |text: &str, links: &str, inner: &str| {
             let links = if links.is_empty() {
                 String::new()
@@ -965,9 +947,8 @@ pub fn gen_releases(repo: &RepoInfo, sums: &[Vec<(usize, String)>], ahead: &[usi
                 format!("<span class=\"f-links\">{links}</span>")
             };
             format!(
-                "<details class=\"f-section\" open><summary class=\"f-top\"><span class=\"f-caption\"><span class=\"f-chevron\">{}{}</span>{text}</span>{links}</summary>\n{inner}</details>\n",
-                icon("chevron-right"),
-                icon("chevron-down")
+                "<details class=\"f-section\" open><summary class=\"f-top\"><span class=\"f-caption\"><span class=\"f-chevron\">{}</span>{text}</span>{links}</summary>\n{inner}</details>\n",
+                fold_icons()
             )
         };
         let downloads_text = format!("{downloads} download{}", plural(downloads));
@@ -1009,8 +990,7 @@ pub fn gen_releases(repo: &RepoInfo, sums: &[Vec<(usize, String)>], ahead: &[usi
         };
         let count = match *ahead {
             0 => "no commits to".to_string(),
-            1 => "1 commit to".to_string(),
-            n => format!("{n} commits to"),
+            n => format!("{} to", commit_noun(n)),
         };
         let tag_name = escape_str(&release.tag);
         let since = format!(
@@ -1018,11 +998,10 @@ pub fn gen_releases(repo: &RepoInfo, sums: &[Vec<(usize, String)>], ahead: &[usi
         );
         let row = format!(
             "\
-<details class=\"f-item f-release\" open><summary class=\"f-row\"><span class=\"f-chevron\">{}{}</span><span id=\"release-{}\" class=\"flex items-center branch-name f-ref\"><a class=\"truncate f-tag\" href=\"../{}#tag-{}\" title=\"{tag_name}\">{tag_name}</a>{title}</span><span class=\"flex items-center f-side\"><a class=\"flex f-since\" href=\"../{}\">{since}</a><span class=\"dot\"></span>{}</span></summary>\n\
+<details class=\"f-item f-release\" open><summary class=\"f-row\"><span class=\"f-chevron\">{}</span><span id=\"release-{}\" class=\"flex items-center branch-name f-ref\"><a class=\"truncate f-tag\" href=\"../{}#tag-{}\" title=\"{tag_name}\">{tag_name}</a>{title}</span><span class=\"flex items-center f-side\"><a class=\"flex f-since\" href=\"../{}\">{since}</a><span class=\"dot\"></span>{}</span></summary>\n\
 <div class=\"f-body\">\n{content}</div></details>\n\
 ",
-            icon("chevron-right"),
-            icon("chevron-down"),
+            fold_icons(),
             n + 1,
             Tab::Tags.href(""),
             tag_n + 1,
@@ -1032,11 +1011,7 @@ pub fn gen_releases(repo: &RepoInfo, sums: &[Vec<(usize, String)>], ahead: &[usi
         rows.push(row);
     }
 
-    wrap_page(
-        &repo.name,
-        Some(&nav),
-        &fold_page("latest", "others", &rows),
-    )
+    gen_refs(repo, Tab::Releases, &fold_page("latest", "others", &rows))
 }
 
 fn release_row(
@@ -1068,18 +1043,16 @@ fn summary_cell(repo_root: &str, id: &str, summary: &str) -> String {
     )
 }
 
-fn commit_link(href: &str, id: &str, summary: &str) -> String {
+fn commit_link(href: &str, id: Option<&str>, summary: &str) -> String {
     let summary = escape_str(summary);
+    let id = id.map_or_else(String::new, |id| {
+        format!(
+            "<span class=\"commit-id\">{}</span><span class=\"dot\"></span>",
+            &id[..7]
+        )
+    });
     format!(
-        "<a class=\"commit-link row-link\" href=\"{href}\" title=\"{summary}\"><span class=\"commit-id\">{}</span><span class=\"dot\"></span><span class=\"truncate\">{summary}</span></a>",
-        &id[..7]
-    )
-}
-
-fn title_link(href: &str, summary: &str) -> String {
-    let summary = escape_str(summary);
-    format!(
-        "<a class=\"commit-link row-link\" href=\"{href}\" title=\"{summary}\"><span class=\"truncate\">{summary}</span></a>"
+        "<a class=\"commit-link row-link\" href=\"{href}\" title=\"{summary}\">{id}<span class=\"truncate\">{summary}</span></a>"
     )
 }
 
@@ -1089,7 +1062,7 @@ fn commit_cells(repo_root: &str, id: &str, summary: &str, date: &DateTime<FixedO
 <div class=\"flex flex-2 tree-commit\">{}</div>\n\
 {}\
 ",
-        title_link(&format!("{repo_root}commits/{id}"), summary),
+        commit_link(&format!("{repo_root}commits/{id}"), None, summary),
         date_cell(date)
     )
 }
@@ -1236,8 +1209,8 @@ fn write_file_head(body: &mut String, lead: &str, entry: &TreeEntry, content: &[
     }
     let mut details = Vec::new();
     if let Some(n) = entry.lines {
-        let s = if n == 1 { "" } else { "s" };
-        details.push(unit_span(&n.to_string(), &format!("line{s}"), "l"));
+        let long = format!("line{}", plural(n));
+        details.push(unit_span(&n.to_string(), &long, "l"));
     }
     let bytes = entry.bytes.map(format_bytes).unwrap_or_default();
     let (value, unit) = bytes.split_once(' ').unwrap_or((&bytes, ""));
@@ -1380,7 +1353,7 @@ pub fn gen_commits(
             &labels,
             &commit_link(
                 &format!("{repo_root}commits/{}", commit.id),
-                &commit.id,
+                Some(&commit.id),
                 &commit.summary,
             ),
             joined,
@@ -1403,14 +1376,10 @@ fn diff_summary(diff: &CommitDiff) -> (String, String) {
     if diff.files.is_empty() {
         return ("no changes".to_string(), String::new());
     }
-    let s = if diff.files.len() == 1 { "" } else { "s" };
+    let n = diff.files.len();
     (
-        format!("<strong>{}</strong> file{s} changed", diff.files.len()),
-        format!(
-            "<span class=\"color-green\">+{}</span>, <span class=\"color-red\">-{}</span>",
-            diff.files.iter().map(|f| f.added).sum::<usize>(),
-            diff.files.iter().map(|f| f.removed).sum::<usize>()
-        ),
+        format!("<strong>{n}</strong> file{} changed", plural(n)),
+        total_counts(diff, ", "),
     )
 }
 
@@ -1418,10 +1387,20 @@ pub fn diff_stat(diff: &CommitDiff) -> String {
     if diff.files.is_empty() {
         return "no changes".to_string();
     }
+    total_counts(diff, " ")
+}
+
+fn total_counts(diff: &CommitDiff, separator: &str) -> String {
+    line_counts(
+        diff.files.iter().map(|f| f.added).sum(),
+        diff.files.iter().map(|f| f.removed).sum(),
+        separator,
+    )
+}
+
+fn line_counts(added: usize, removed: usize, separator: &str) -> String {
     format!(
-        "<span class=\"color-green\">+{}</span> <span class=\"color-red\">-{}</span>",
-        diff.files.iter().map(|f| f.added).sum::<usize>(),
-        diff.files.iter().map(|f| f.removed).sum::<usize>()
+        "<span class=\"color-green\">+{added}</span>{separator}<span class=\"color-red\">-{removed}</span>"
     )
 }
 
@@ -1464,12 +1443,9 @@ pub fn gen_commit(
         .collect();
     let parents = match parents.len() {
         0 => String::new(),
-        1 => format!(
-            "<span class=\"ml-auto commit-parent\">parent {}</span>",
-            parents[0]
-        ),
-        _ => format!(
-            "<span class=\"ml-auto commit-parent\">parents {}</span>",
+        n => format!(
+            "<span class=\"ml-auto commit-parent\">parent{} {}</span>",
+            plural(n),
             parents.join(", ")
         ),
     };
@@ -1527,7 +1503,7 @@ pub fn gen_commit(
             "<div class=\"flex items-center gap\"><a class=\"flex items-center gap\" href=\"#diff-{n}\">{}<span>{}</span></a><div class=\"ml-auto diff-stat\">{}</div></div>\n",
             status_icon(file.status),
             change_path(file),
-            file_stat(file)
+            line_counts(file.added, file.removed, ", ")
         ));
     }
     body.push_str("</div>\n</div>\n");
@@ -1542,7 +1518,7 @@ pub fn gen_commit(
             plate("diff"),
             status_icon(file.status),
             change_path(file),
-            file_stat(file)
+            line_counts(file.added, file.removed, ", ")
         ));
         match file.binary {
             Some((old, new)) => {
@@ -1583,13 +1559,6 @@ fn status_icon(status: char) -> String {
     format!(
         "<span class=\"flex{class}\" title=\"{title}\" role=\"img\" aria-label=\"{title}\">{}</span>",
         icon(name)
-    )
-}
-
-fn file_stat(file: &FileChange) -> String {
-    format!(
-        "<span class=\"color-green\">+{}</span>, <span class=\"color-red\">-{}</span>",
-        file.added, file.removed
     )
 }
 
@@ -1897,8 +1866,10 @@ fn fit_name(name: &str) -> String {
 }
 
 fn commit_count(commits: usize) -> String {
-    let s = if commits == 1 { "" } else { "s" };
-    format!("<span class=\"font-bold\">{commits}</span> commit{s}")
+    format!(
+        "<span class=\"font-bold\">{commits}</span> commit{}",
+        plural(commits)
+    )
 }
 
 fn menu_target(git_ref: &RefInfo, path: &str) -> (String, bool) {
@@ -1928,12 +1899,11 @@ fn ref_menu(
     let mut menu = format!(
         "\
 <div class=\"ref-menu\">\n\
-<button type=\"button\" class=\"ref-btn\" popovertarget=\"ref-menu\" aria-label=\"{name}, switch branch or tag\">{}{label}{}{}</button>\n\
+<button type=\"button\" class=\"ref-btn\" popovertarget=\"ref-menu\" aria-label=\"{name}, switch branch or tag\">{}{label}{}</button>\n\
 <div class=\"ref-menu-list\" id=\"ref-menu\" popover>\n\
 ",
         ref_icon(git_ref),
-        icon("chevron-down"),
-        icon("chevron-up")
+        dropdown_icons()
     );
     let list = |class: &str, refs: &[RefInfo]| -> String {
         let long = if refs.len() > REF_MENU_ROWS {
@@ -2137,18 +2107,17 @@ fn ref_labels(repo: &RepoInfo, id: &str, repo_root: &str, menus: &mut usize) -> 
         .collect();
     *menus += 1;
     let n = *menus;
-    let s = if refs.len() == 1 { "" } else { "s" };
+    let s = plural(refs.len());
     format!(
         "\
 <div class=\"chips text-xs\">\n{chips}</div>\n\
 <div class=\"ref-menu ref-more text-xs\">\n\
-<button type=\"button\" class=\"ref-btn\" popovertarget=\"ref-more-{n}\">{} ref{s}{}{}</button>\n\
+<button type=\"button\" class=\"ref-btn\" popovertarget=\"ref-more-{n}\">{} ref{s}{}</button>\n\
 <div class=\"ref-menu-list buttons\" id=\"ref-more-{n}\" popover>\n{entries}</div>\n\
 </div>\n\
 ",
         refs.len(),
-        icon("chevron-down"),
-        icon("chevron-up")
+        dropdown_icons()
     )
 }
 
@@ -2186,13 +2155,14 @@ fn write_commit_row(
 }
 
 fn write_briefs(body: &mut String, repo: &RepoInfo) {
-    body.push_str("<div>\n<header class=\"subtitle\">\n<h2>commits</h2>\n</header>\n");
+    body.push_str("<div>\n");
+    body.push_str(&plate("commits"));
     let mut menus = 1;
     for (n, commit) in repo.commit_list.iter().take(BRIEF_COUNT).enumerate() {
         let joined = if n == 0 { "" } else { " joined" };
         let labels = ref_labels(repo, &commit.id, "", &mut menus);
         let date = commit.committer_date.format(DATE).to_string();
-        let link = title_link(&format!("commits/{}", commit.id), &commit.summary);
+        let link = commit_link(&format!("commits/{}", commit.id), None, &commit.summary);
         write_commit_row(body, commit, None, &labels, &link, joined, &date);
     }
     body.push_str(&format!(

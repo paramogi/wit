@@ -98,10 +98,11 @@ pub struct RefInfo {
     pub name: String,
     pub dir: String,
     pub id: String,
-    pub time: i64,
+    pub time: git2::Time,
     pub date: DateTime<FixedOffset>,
     pub summary: String,
     pub title: String,
+    pub notes: String,
     pub dirs: BTreeMap<String, Dir>,
     pub submodules: Vec<(String, String)>,
 }
@@ -115,7 +116,10 @@ pub struct RefLog {
 
 impl RefInfo {
     pub fn newest_first(a: &RefInfo, b: &RefInfo) -> Ordering {
-        b.time.cmp(&a.time).then_with(|| a.name.cmp(&b.name))
+        b.time
+            .seconds()
+            .cmp(&a.time.seconds())
+            .then_with(|| a.name.cmp(&b.name))
     }
 
     pub fn is_tag(&self) -> bool {
@@ -179,8 +183,9 @@ impl RepoInfo {
         }
         let branches = handle_branches(&repo)?;
         let tags = handle_tags(&repo)?;
-        let releases = read_releases(&repo, path, &tags)?;
-        let commit_list = walk(&repo, &mut repo.revwalk()?, head_id)?;
+        let releases = read_releases(repo.path(), path, &tags)?;
+        let head_id = head_id.to_string();
+        let (_, commit_list) = range(&repo, &mut repo.revwalk()?, &head_id, None, usize::MAX)?;
         Ok(Ok(Self {
             git: repo,
             path: path.to_string(),
@@ -196,45 +201,27 @@ impl RepoInfo {
     }
 
     pub fn read_commits(&self, rev: &mut Revwalk, id: &str) -> Result<Vec<CommitInfo>> {
-        walk(&self.git, rev, Oid::from_str(id)?)
+        Ok(range(&self.git, rev, id, None, usize::MAX)?.1)
     }
 
     pub fn read_logs(&self, rev: &mut Revwalk) -> Result<HashMap<String, RefLog>> {
         let head = self.branches.iter().find(|b| b.dir == self.head_dir);
         let mut logs = HashMap::new();
         for branch in &self.branches {
-            let log = match head {
-                Some(head) if head.dir != branch.dir => {
-                    let (new, shown) =
-                        range(&self.git, rev, &branch.id, Some(&head.id), RANGE_COMMITS)?;
-                    let (behind, _) = range(&self.git, rev, &head.id, Some(&branch.id), 0)?;
-                    if new > 0 {
-                        RefLog {
-                            new,
-                            behind,
-                            since: None,
-                            shown,
-                        }
-                    } else {
-                        let (_, shown) = range(&self.git, rev, &branch.id, None, NEWEST_COMMITS)?;
-                        RefLog {
-                            new,
-                            behind,
-                            since: None,
-                            shown,
-                        }
-                    }
-                }
-                _ => {
-                    let (_, shown) = range(&self.git, rev, &branch.id, None, NEWEST_COMMITS)?;
-                    RefLog {
-                        new: 0,
-                        behind: 0,
-                        since: None,
-                        shown,
-                    }
-                }
+            let mut log = RefLog {
+                new: 0,
+                behind: 0,
+                since: None,
+                shown: Vec::new(),
             };
+            if let Some(head) = head.filter(|head| head.dir != branch.dir) {
+                (log.new, log.shown) =
+                    range(&self.git, rev, &branch.id, Some(&head.id), RANGE_COMMITS)?;
+                log.behind = range(&self.git, rev, &head.id, Some(&branch.id), 0)?.0;
+            }
+            if log.new == 0 {
+                log.shown = range(&self.git, rev, &branch.id, None, NEWEST_COMMITS)?.1;
+            }
             logs.insert(branch.dir.clone(), log);
         }
         for (i, tag) in self.tags.iter().enumerate() {
@@ -394,10 +381,11 @@ fn handle_tags(repo: &Repository) -> Result<Vec<RefInfo>> {
         let time = tagger_time.unwrap_or(commit.committer().when());
         let mut tag = ref_info(repo, "tags", name, &commit, time)?;
         let message = tag_message(annotated.as_ref());
-        let title = message.split('\n').next().unwrap_or_default().trim();
-        if title != name {
-            tag.title = title.to_string();
+        let (title, notes) = message.split_once('\n').unwrap_or((&message, ""));
+        if title.trim() != name {
+            tag.title = title.trim().to_string();
         }
+        tag.notes = notes.trim().to_string();
         tags.push(tag);
     }
     tags.sort_by(|a, b| b.date.cmp(&a.date).then_with(|| a.name.cmp(&b.name)));
@@ -415,10 +403,11 @@ fn ref_info(
         name: name.to_string(),
         dir: format!("{kind}/{name}"),
         id: commit.id().to_string(),
-        time: time.seconds(),
+        time,
         date: commit_date(commit)?,
         summary: commit_summary(commit),
         title: String::new(),
+        notes: String::new(),
         dirs: read_dirs(repo, commit)?,
         submodules: read_gitmodules(repo, commit)?,
     })
@@ -525,18 +514,6 @@ fn count_lines(content: &[u8]) -> usize {
     }
 }
 
-fn walk(repo: &Repository, rev: &mut Revwalk, start: Oid) -> Result<Vec<CommitInfo>> {
-    rev.reset()?;
-    rev.set_sorting(Sort::TOPOLOGICAL | Sort::TIME)?;
-    rev.push(start)?;
-
-    let mut commit_list = Vec::new();
-    for oid in rev.by_ref() {
-        commit_list.push(commit_info(&repo.find_commit(oid?)?)?);
-    }
-    Ok(commit_list)
-}
-
 fn range(
     repo: &Repository,
     rev: &mut Revwalk,
@@ -605,8 +582,7 @@ fn tag_message(tag: Option<&git2::Tag>) -> String {
         .unwrap_or_default()
 }
 
-fn read_releases(repo: &Repository, path: &str, tags: &[RefInfo]) -> Result<Vec<Release>> {
-    let repo_path = repo.path();
+fn read_releases(repo_path: &Path, path: &str, tags: &[RefInfo]) -> Result<Vec<Release>> {
     let releases_dir = repo_path.join("releases");
     let folders = match fs::read_dir(&releases_dir) {
         Ok(folders) => folders,
@@ -646,21 +622,11 @@ fn read_releases(repo: &Repository, path: &str, tags: &[RefInfo]) -> Result<Vec<
             continue;
         }
         files.sort();
-        let tag_ref = repo.find_reference(&format!("refs/tags/{}", tag.name))?;
-        let annotated = tag_ref.peel_to_tag().ok();
-        let message = tag_message(annotated.as_ref());
-        let notes = message.split_once('\n').map_or("", |(_, notes)| notes);
-        let notes = notes.trim().to_string();
-        let date = annotated
-            .as_ref()
-            .and_then(|t| t.tagger())
-            .and_then(|sig| to_date(sig.when()))
-            .unwrap_or(tag.date);
         releases.push(Release {
             tag: tag.name.clone(),
-            date,
+            date: to_date(tag.time).unwrap_or(tag.date),
             title: tag.title.clone(),
-            notes,
+            notes: tag.notes.clone(),
             dir,
             files,
         });
