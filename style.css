@@ -2484,37 +2484,6 @@ mtr > mtd:last-child {
     font-size: 2.25rem;
   }
 
-  .crumbs {
-    display: flex;
-    gap: 0.3em;
-    min-width: 0;
-    white-space: nowrap;
-  }
-
-  header.subtitle:has(> .crumbs) {
-    max-width: calc(100% - 1.5rem);
-  }
-
-  .file-plate:is(.diff, .file-page) > header.subtitle {
-    grid-column: 1 / -1;
-    justify-self: start;
-  }
-
-  .crumbs > a,
-  .crumbs > :last-child {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .crumbs > a {
-    flex-shrink: 100;
-    min-width: 1ch;
-  }
-
-  .crumbs > :last-child {
-    min-width: 0;
-  }
-
   .topbar:has(> .repo-tabs) #header {
     flex-wrap: wrap;
     align-items: baseline;
@@ -2526,10 +2495,11 @@ mtr > mtd:last-child {
     z-index: 1;
     box-sizing: border-box;
     flex: 0 1 auto;
+    align-self: flex-start;
     align-items: center;
     min-width: 0;
-    max-width: calc(100% - 1.5rem);
-    margin: -5.4rem 0 2.4rem 0.75rem;
+    max-width: calc(100% - 2.5rem);
+    margin: -5.4rem 0 2.4rem 1.25rem;
     padding: 0.3rem 0.75rem;
     border: 2px solid var(--line);
     background: var(--bg);
@@ -2649,14 +2619,22 @@ mtr > mtd:last-child {
   mask-size: 100% 150px;
 }
 
-@media (width < 60em) {
+.span-recent {
+  display: none;
+}
+
+@media (width < 600px) {
   .strip {
     mask-position: right;
-    mask-size: 1440px 150px;
+    mask-size: 400% 150px;
   }
 
   .span > :first-child {
-    visibility: hidden;
+    display: none;
+  }
+
+  .span > .span-recent {
+    display: block;
   }
 }
 
@@ -2986,6 +2964,7 @@ html:has(.file-page) {
     display: flex;
     align-items: center;
     width: fit-content;
+    max-width: calc(100% - 2.5rem);
     margin: -5.4rem 0 0.75rem 1.25rem;
     padding: 0.4rem 1rem;
     border: 2px solid var(--line);
@@ -3081,6 +3060,41 @@ html:has(.file-page) {
 
 .file-box {
   margin-top: 1rem;
+}
+
+main > .file-box:first-child {
+  margin-top: 0;
+}
+
+.crumbs {
+  display: flex;
+  gap: 0.3em;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+header.subtitle:has(> .crumbs) {
+  max-width: calc(100% - 1.5rem);
+}
+
+.file-plate:is(.diff, .file-page) > header.subtitle {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.crumbs > a,
+.crumbs > :last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.crumbs > a {
+  flex-shrink: 100;
+  min-width: 1ch;
+}
+
+.crumbs > :last-child {
+  min-width: 0;
 }
 
 .crumbs a {

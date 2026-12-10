@@ -378,6 +378,7 @@ fn site_bar(root: &str, current: &str) -> String {
 
 fn history(repo: &RepoInfo, repo_root: &str) -> String {
     let dates = || repo.commit_list.iter().map(|c| c.committer_date);
+    let (first, last) = (dates().min(), dates().max());
     let month = |date: Option<DateTime<FixedOffset>>| {
         date.map(|date| date.format("%b %Y").to_string())
             .unwrap_or_default()
@@ -385,11 +386,16 @@ fn history(repo: &RepoInfo, repo_root: &str) -> String {
     format!(
         "\
 <div class=\"strip\" style=\"-webkit-mask-image:url({repo_root}strip.png);mask-image:url({repo_root}strip.png)\" role=\"img\" aria-label=\"commit history of {}\"></div>\n\
-<p class=\"span\"><span>{}</span><span>{}</span></p>\n\
+<p class=\"span\"><span>{}</span><span class=\"span-recent\">{}</span><span>{}</span></p>\n\
 ",
         escape_str(&repo.name),
-        month(dates().min()),
-        month(dates().max())
+        month(first),
+        month(
+            first
+                .zip(last)
+                .map(|(first, last)| first + (last - first) * 3 / 4)
+        ),
+        month(last)
     )
 }
 
