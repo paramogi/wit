@@ -782,7 +782,7 @@ pub fn gen_branches(
         let id = format!("branch-{}", i + 1);
         rows.push(ref_fold(git_ref, &id, &meta, &body));
     }
-    gen_refs(repo, Tab::Branches, &fold_page("default", "other", &rows))
+    gen_refs(repo, Tab::Branches, &fold_page("default", &rows))
 }
 
 pub fn gen_tags(
@@ -826,7 +826,7 @@ pub fn gen_tags(
         let id = format!("tag-{}", i + 1);
         rows.push(ref_fold(git_ref, &id, &meta, &body));
     }
-    gen_refs(repo, Tab::Tags, &fold_page("latest", "others", &rows))
+    gen_refs(repo, Tab::Tags, &fold_page("latest", &rows))
 }
 
 fn gen_refs(repo: &RepoInfo, tab: Tab, body: &str) -> String {
@@ -855,7 +855,7 @@ fn branch_order(repo: &RepoInfo) -> Vec<&RefInfo> {
     branches
 }
 
-fn fold_page(first: &str, rest: &str, rows: &[String]) -> String {
+fn fold_page(first: &str, rows: &[String]) -> String {
     let part = |name: &str, rows: &[String]| {
         format!(
             "<div class=\"file-box refs-box\">\n{}<div class=\"box p-0 f-list\">\n{}</div>\n</div>\n",
@@ -866,7 +866,7 @@ fn fold_page(first: &str, rest: &str, rows: &[String]) -> String {
     let (head, others) = rows.split_at(rows.len().min(1));
     let mut page = part(first, head);
     if !others.is_empty() {
-        page.push_str(&part(rest, others));
+        page.push_str(&part("other", others));
     }
     page
 }
@@ -1010,7 +1010,7 @@ pub fn gen_releases(repo: &RepoInfo, sums: &[Vec<(usize, String)>], ahead: &[usi
         rows.push(row);
     }
 
-    gen_refs(repo, Tab::Releases, &fold_page("latest", "others", &rows))
+    gen_refs(repo, Tab::Releases, &fold_page("latest", &rows))
 }
 
 fn release_row(
