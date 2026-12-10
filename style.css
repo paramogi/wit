@@ -647,6 +647,7 @@ main {
 
 .pager {
   align-self: center;
+  margin-top: 1rem;
   max-width: 50%;
 }
 
