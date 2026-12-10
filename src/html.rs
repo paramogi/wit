@@ -293,7 +293,7 @@ fn write_readme(body: &mut String, repo: &RepoInfo, git_ref: &RefInfo, dir: &Dir
     };
     body.push_str(
         "\
-<div class=\"summary-readme\">\n\
+<div class=\"file-plate\">\n\
 <header class=\"subtitle\">\n\
 <h2>readme</h2>\n\
 </header>\n\
@@ -603,11 +603,13 @@ pub fn gen_summary(
     if let Some(head) = head
         && let Some(root) = root_dir(head)
     {
-        body.push_str("<div class=\"summary-tree\">\n");
+        body.push_str(
+            "<div class=\"summary-tree\">\n<header class=\"subtitle\">\n<h2 class=\"crumbs\">files</h2>\n</header>\n",
+        );
         let cells = dir_head("", head, root, last);
         body.push_str(&ref_bar(repo, head, "", "", &cells, "true"));
         let tree_dir = format!("tree/{}/", repo.head_dir);
-        write_listing(&mut body, repo, head, root, "", &tree_dir, last);
+        write_listing(&mut body, head, root, "", &tree_dir, last, "");
         body.push_str("</div>\n");
         write_readme(&mut body, repo, head, root, "");
     }
@@ -626,7 +628,9 @@ pub fn gen_summary(
     let dot = "&nbsp;&centerdot;&nbsp;";
     let newest = &repo.commit_list[0];
     let (empty, description) = description(repo);
-    body.push_str("<div class=\"box summary-meta-box\">\n");
+    body.push_str(
+        "<div class=\"summary-meta-box\">\n<header class=\"subtitle\">\n<h2>about</h2>\n</header>\n<div class=\"box p-0\">\n",
+    );
     body.push_str(&meta_row("", empty, &description));
     if !repo.owner.is_empty() {
         body.push_str(&meta_row("owner", " truncate", &escape_str(&repo.owner)));
@@ -649,7 +653,7 @@ pub fn gen_summary(
     }
     let clone_url = format!("{CLONE_URL_BASE}{}.git", repo.name);
     body.push_str(&meta_row("clone url", "", &escape_str(&clone_url)));
-    body.push_str("</div>\n");
+    body.push_str("</div>\n</div>\n");
 
     write_briefs(&mut body, repo);
     let order = branch_order(repo);
@@ -702,7 +706,7 @@ pub fn gen_summary(
             let href = format!("{}#release-{}", Tab::Releases.href(""), n + 1);
             let files = release.files.len() + ARCHIVE_FORMATS.len();
             let links = format!(
-                "<a class=\"flex items-center release-id\" href=\"{href}\">{files} file{}</a>",
+                "<a class=\"flex items-center release-id\" href=\"{href}\">{files} download{}</a>",
                 plural(files)
             );
             side_ref_row(
@@ -889,7 +893,7 @@ fn fold_box(i: usize, row: &str) -> String {
 
 fn tree_link(git_ref: &RefInfo, prefix: &str) -> String {
     format!(
-        "<a class=\"flex items-center\" href=\"{prefix}{}\">{}<span>tree</span></a>",
+        "<a class=\"flex items-center\" href=\"{prefix}{}\">{}<span>files</span></a>",
         Tab::Tree.href(&git_ref.dir),
         icon("tree-view")
     )
@@ -968,7 +972,7 @@ pub fn gen_releases(repo: &RepoInfo, sums: &[Vec<(usize, String)>], ahead: &[usi
         };
         let downloads = sums.len();
         let links = format!(
-            "<a class=\"flex items-center\" href=\"../{}\">{}<span>tree</span></a>",
+            "<a class=\"flex items-center\" href=\"../{}\">{}<span>files</span></a>",
             Tab::Tree.href(&tag.dir),
             icon("tree-view")
         );
@@ -1163,7 +1167,11 @@ pub fn gen_tree(
 
     let cells = dir_head(&repo_root, git_ref, dir, last);
     let mut body = ref_bar(repo, git_ref, &dir.path, &repo_root, &cells, "page");
-    write_listing(&mut body, repo, git_ref, dir, &repo_root, "", last);
+    let path_row = format!(
+        "<div class=\"flex items-center gap px border-b path-row\">\n{}</div>\n",
+        path_crumbs(repo, git_ref, &dir.path, &repo_root)
+    );
+    write_listing(&mut body, git_ref, dir, &repo_root, "", last, &path_row);
     write_readme(&mut body, repo, git_ref, dir, &repo_root);
 
     let title = format!("{}/{}", repo.name, git_ref.name);
@@ -1242,10 +1250,19 @@ fn write_file_head(body: &mut String, entry: &TreeEntry, content: &[u8], views: 
     let mut details = Vec::new();
     if let Some(n) = entry.lines {
         let s = if n == 1 { "" } else { "s" };
-        details.push(format!("<span>{n} line{s}</span>\n"));
+        details.push(unit_span(&n.to_string(), &format!("line{s}"), "l"));
     }
     let bytes = entry.bytes.map(format_bytes).unwrap_or_default();
-    details.push(format!("<span>{bytes}</span>\n"));
+    let (value, unit) = bytes.split_once(' ').unwrap_or((&bytes, ""));
+    let long = match unit {
+        "B" if value == "1" => "byte",
+        "B" => "bytes",
+        "kB" => "kilobytes",
+        "MB" => "megabytes",
+        "GB" => "gigabytes",
+        _ => "terabytes",
+    };
+    details.push(unit_span(value, long, unit));
     if let Some((width, height)) =
         image_type(&entry.name).and_then(|mime| image_size(mime, content))
     {
@@ -1269,6 +1286,12 @@ fn write_file_head(body: &mut String, entry: &TreeEntry, content: &[u8], views: 
         ));
     }
     body.push_str("</div>\n</div>\n");
+}
+
+fn unit_span(value: &str, long: &str, short: &str) -> String {
+    format!(
+        "<span>{value} <span class=\"unit-long\">{long}</span><span class=\"unit-short\">{short}</span></span>\n"
+    )
 }
 
 fn page_href(page: usize, to: usize) -> String {
@@ -1991,18 +2014,15 @@ fn push_line(body: &mut String, text: &str) {
 
 fn write_listing(
     body: &mut String,
-    repo: &RepoInfo,
     git_ref: &RefInfo,
     dir: &Dir,
     repo_root: &str,
     tree_dir: &str,
     last: &HashMap<String, &CommitInfo>,
+    path_row: &str,
 ) {
     body.push_str("<div class=\"box p-0 joined\">\n");
-    body.push_str(&format!(
-        "<div class=\"flex items-center gap px border-b path-row\">\n{}</div>\n",
-        path_crumbs(repo, git_ref, &dir.path, repo_root)
-    ));
+    body.push_str(path_row);
     if !dir.path.is_empty() {
         body.push_str(&format!(
             "\
