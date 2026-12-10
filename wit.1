@@ -25,6 +25,13 @@ Two repositories with the same name stop the run before anything is written.
 A repository whose HEAD has no commits or is detached is skipped with a warning,
 and so is one with a directory or a release that would overwrite a page.
 .Pp
+Every repository gets two images of its commit history,
+.Pa strip.png
+and
+.Pa mini.png .
+The latter share one timeline over all the repositories,
+so every run rewrites all of them.
+.Pp
 .Nm
 writes no stylesheet.
 Copy

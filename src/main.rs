@@ -1,3 +1,4 @@
+mod hills;
 mod html;
 mod markdown;
 mod repo_info;
@@ -66,7 +67,7 @@ fn parse_args() -> Result<Args> {
     })
 }
 
-fn write_file(path: &Path, contents: &str) -> Result<()> {
+fn write_file(path: &Path, contents: impl AsRef<[u8]>) -> Result<()> {
     let dir = path.parent().unwrap_or(Path::new(""));
     fs::create_dir_all(dir)
         .and_then(|()| fs::write(path, contents))
@@ -147,6 +148,13 @@ fn last_changes<'a>(
     last
 }
 
+fn commit_times(repo: &RepoInfo) -> Vec<i64> {
+    repo.commit_list
+        .iter()
+        .map(|c| c.committer_date.timestamp())
+        .collect()
+}
+
 fn page_clash(repo: &RepoInfo) -> Option<String> {
     if let Some(release) = repo
         .releases
@@ -209,13 +217,24 @@ fn run() -> Result<()> {
         }
         repos.push(repo);
     }
-    write_file(&args.out_dir.join("index.html"), &gen_index(&repos))?;
+    write_file(&args.out_dir.join("index.html"), gen_index(&repos))?;
     for repo in &repos {
         let repo_dir = args.out_dir.join(&repo.name);
         if update.is_some() && !is_update(&repo.path) && repo_dir.exists() {
             continue;
         }
         write_repo(repo, &repo_dir).with_context(|| repo.path.clone())?;
+    }
+    write_minis(&args.out_dir, &repos)
+}
+
+fn write_minis(out_dir: &Path, repos: &[RepoInfo]) -> Result<()> {
+    let times: Vec<Vec<i64>> = repos.iter().map(commit_times).collect();
+    let first = times.iter().flatten().copied().min().unwrap_or(0);
+    let last = times.iter().flatten().copied().max().unwrap_or(0);
+    for (repo, times) in repos.iter().zip(&times) {
+        let path = out_dir.join(&repo.name).join("mini.png");
+        write_file(&path, hills::mini(times, first, last))?;
     }
     Ok(())
 }
@@ -226,6 +245,10 @@ fn write_repo(repo: &RepoInfo, repo_dir: &Path) -> Result<()> {
     {
         return Err(e).with_context(|| repo_dir.display().to_string());
     }
+    write_file(
+        &repo_dir.join("strip.png"),
+        hills::strip(&repo.name, &commit_times(repo)),
+    )?;
     let mut sums = Vec::new();
     for release in &repo.releases {
         let release_dir = repo_dir.join("releases").join(&release.tag);
@@ -249,7 +272,7 @@ fn write_repo(repo: &RepoInfo, repo_dir: &Path) -> Result<()> {
         let ahead = repo.read_ahead(&mut rev)?;
         write_file(
             &repo_dir.join("releases").join("index.html"),
-            &gen_releases(repo, &sums, &ahead),
+            gen_releases(repo, &sums, &ahead),
         )?;
     }
     let refs = || repo.branches.iter().chain(&repo.tags);
@@ -270,7 +293,7 @@ fn write_repo(repo: &RepoInfo, repo_dir: &Path) -> Result<()> {
             let diff = repo.read_diff(&commit.id)?;
             write_file(
                 &repo_dir.join("commits").join(&commit.id).join("index.html"),
-                &gen_commit(repo, git_ref, commit, &diff, commits.len()),
+                gen_commit(repo, git_ref, commit, &diff, commits.len()),
             )?;
             stats.insert(commit.id.clone(), diff_stat(&diff));
             if diff.parents.len() < 2 {
@@ -288,14 +311,14 @@ fn write_repo(repo: &RepoInfo, repo_dir: &Path) -> Result<()> {
         for page in 1..=commits.len().div_ceil(COMMITS_PER_PAGE) {
             write_file(
                 &commits_dir.join(commits_page(page)),
-                &gen_commits(repo, git_ref, &commits, &stats, page),
+                gen_commits(repo, git_ref, &commits, &stats, page),
             )?;
         }
         for dir in git_ref.dirs.values() {
             let tree_dir = repo_dir.join("tree").join(&git_ref.dir).join(&dir.path);
             write_file(
                 &tree_dir.join("index.html"),
-                &gen_tree(repo, git_ref, dir, &last, commits.len()),
+                gen_tree(repo, git_ref, dir, &last, commits.len()),
             )?;
             let blob_dir = repo_dir.join("blob").join(&git_ref.dir).join(&dir.path);
             for entry in &dir.entries {
@@ -305,7 +328,7 @@ fn write_repo(repo: &RepoInfo, repo_dir: &Path) -> Result<()> {
                 let blob = repo.git.find_blob(id)?;
                 write_file(
                     &blob_dir.join(&entry.name).join("index.html"),
-                    &gen_blob(
+                    gen_blob(
                         repo,
                         git_ref,
                         dir,
@@ -320,17 +343,17 @@ fn write_repo(repo: &RepoInfo, repo_dir: &Path) -> Result<()> {
     }
     write_file(
         &repo_dir.join("branches").join("index.html"),
-        &gen_branches(repo, &logs, &counts),
+        gen_branches(repo, &logs, &counts),
     )?;
     if !repo.tags.is_empty() {
         write_file(
             &repo_dir.join("tags").join("index.html"),
-            &gen_tags(repo, &logs, &counts),
+            gen_tags(repo, &logs, &counts),
         )?;
     }
     let head_last = last_changes(&repo.commit_list, &changes);
     write_file(
         &repo_dir.join("index.html"),
-        &gen_summary(repo, &head_last, &counts),
+        gen_summary(repo, &head_last, &counts),
     )
 }
