@@ -772,12 +772,8 @@ pub fn gen_branches(
     logs: &HashMap<String, RefLog>,
     counts: &HashMap<String, usize>,
 ) -> String {
-    let heading = format!(
-        "branches <span class=\"count\">{}</span>",
-        repo.branches.len()
-    );
     let head = repo.head_dir.trim_start_matches("heads/");
-    let mut rows = String::new();
+    let mut rows = Vec::new();
     for (i, git_ref) in branch_order(repo).iter().enumerate() {
         let log = &logs[&git_ref.dir];
         let caption = if log.new > 0 {
@@ -794,7 +790,7 @@ pub fn gen_branches(
             .map(|(word, n)| format!("{n} commit{} {word}", plural(*n)))
             .collect();
         let meta = if i == 0 {
-            "default".to_string()
+            String::new()
         } else if parts.is_empty() {
             "even".to_string()
         } else {
@@ -803,10 +799,9 @@ pub fn gen_branches(
         let links = fold_links(git_ref, counts[&git_ref.dir], "../");
         let body = fold_body(&caption, &links, log, "");
         let id = format!("branch-{}", i + 1);
-        let row = ref_fold(git_ref, &id, "", &meta, &body);
-        rows.push_str(&fold_box(i, &row));
+        rows.push(ref_fold(git_ref, &id, "", &meta, &body));
     }
-    gen_refs(repo, Tab::Branches, &fold_page(&heading, &rows))
+    gen_refs(repo, Tab::Branches, &fold_page("default", &rows))
 }
 
 pub fn gen_tags(
@@ -814,8 +809,7 @@ pub fn gen_tags(
     logs: &HashMap<String, RefLog>,
     counts: &HashMap<String, usize>,
 ) -> String {
-    let heading = format!("tags <span class=\"count\">{}</span>", repo.tags.len());
-    let mut rows = String::new();
+    let mut rows = Vec::new();
     for (i, git_ref) in repo.tags.iter().enumerate() {
         let log = &logs[&git_ref.dir];
         let caption = match &log.since {
@@ -849,10 +843,9 @@ pub fn gen_tags(
         };
         let body = fold_body(&caption, &links, log, &more);
         let id = format!("tag-{}", i + 1);
-        let row = ref_fold(git_ref, &id, "", &meta, &body);
-        rows.push_str(&fold_box(i, &row));
+        rows.push(ref_fold(git_ref, &id, "", &meta, &body));
     }
-    gen_refs(repo, Tab::Tags, &fold_page(&heading, &rows))
+    gen_refs(repo, Tab::Tags, &fold_page("latest", &rows))
 }
 
 fn gen_refs(repo: &RepoInfo, tab: Tab, body: &str) -> String {
@@ -881,15 +874,20 @@ fn branch_order(repo: &RepoInfo) -> Vec<&RefInfo> {
     branches
 }
 
-fn fold_page(heading: &str, boxes: &str) -> String {
-    format!("<header class=\"subtitle\"><h2>{heading}</h2></header>\n{boxes}")
-}
-
-fn fold_box(i: usize, row: &str) -> String {
-    format!(
-        "<div class=\"box{} p-0 f-list\">\n{row}</div>\n",
-        if i == 0 { " mt-0" } else { "" }
-    )
+fn fold_page(first: &str, rows: &[String]) -> String {
+    let part = |name: &str, rows: &[String]| {
+        format!(
+            "<div class=\"file-box refs-box\">\n{}<div class=\"box p-0 f-list\">\n{}</div>\n</div>\n",
+            plate(name),
+            rows.concat()
+        )
+    };
+    let (head, others) = rows.split_at(rows.len().min(1));
+    let mut page = part(first, head);
+    if !others.is_empty() {
+        page.push_str(&part("others", others));
+    }
+    page
 }
 
 fn tree_link(git_ref: &RefInfo, prefix: &str) -> String {
@@ -958,7 +956,7 @@ pub fn gen_releases(repo: &RepoInfo, sums: &[Vec<(usize, String)>], ahead: &[usi
         commits: repo.commit_list.len(),
     };
 
-    let mut rows = String::new();
+    let mut rows = Vec::new();
     let head = escape_str(repo.head_dir.trim_start_matches("heads/"));
     for (n, ((release, sums), ahead)) in repo.releases.iter().zip(sums).zip(ahead).enumerate() {
         let Some(tag_n) = repo.tags.iter().position(|t| t.name == release.tag) else {
@@ -1050,14 +1048,10 @@ pub fn gen_releases(repo: &RepoInfo, sums: &[Vec<(usize, String)>], ahead: &[usi
             Tab::Commits.href(&repo.head_dir),
             release.date.format(DATE)
         );
-        rows.push_str(&fold_box(n, &row));
+        rows.push(row);
     }
-    let heading = format!(
-        "releases <span class=\"count\">{}</span>",
-        repo.releases.len()
-    );
 
-    wrap_page(&repo.name, Some(&nav), &fold_page(&heading, &rows))
+    wrap_page(&repo.name, Some(&nav), &fold_page("latest", &rows))
 }
 
 fn release_row(
